@@ -1,0 +1,34 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Lint
+        run: make lint
+
+      - name: Test
+        run: make test
+
+      - name: Benchmark smoke test
+        run: make bench-quick
+
+      - name: Privacy check (no network code in the counter)
+        run: |
+          if grep -Ei 'socket|urllib|requests|curl|wget|https?://' src/local-wordcounter.py src/wordcount; then
+            echo "Network code found in counter — see CONTRIBUTING.md hard rules"
+            exit 1
+          fi
+          echo "No network code found"
