@@ -1,0 +1,78 @@
+# Changelog
+
+All notable changes to this project will be documented in this file.
+
+The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
+and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
+
+## [2.1.0] - 2026-11-27
+
+### Added
+- Active typing time, average WPM, and best burst WPM (ideas from
+  RealTypeCoach / ActivityWatch, computed from input gaps only)
+- Mouse click counting via libinput `POINTER_BUTTON` events
+  (counts only, no position; can be disabled)
+- Hourly buckets (`hourly_words` / `hourly_keys`) in the daily JSON
+- Optional per-key heatmap counts, **off by default**
+  (`wordcount goal --heatmap on`); counts only, never the sequence
+- Daily word goal with progress in CLI, KDE popup, and XFCE tooltip
+- `wordcount month|year|all|info` (totals, streak, best day),
+  `wordcount export csv|json`, and `wordcount report` (static local
+  HTML report — no server)
+- Config file `~/.config/local-wordcounter/config.json`
+  (`daily_goal_words`, `track_mouse`, `track_heatmap`)
+- README "Similar projects" comparison section
+- Benchmark suite (`benchmarks/bench.py`, `make bench`) and
+  `BENCHMARKS.md` with recorded results: ~230k events/s core
+  throughput, 0.0% idle CPU, 13 MB RSS, 6–16 ms widget polls
+- Expanded test suite: edge cases, fake-`libinput` integration
+  tests (config/pause/permissions/corruption/SIGTERM), and static
+  packaging/privacy checks (39 Python tests + shell tests); CI
+  also runs `systemd-analyze verify` and a benchmark smoke test
+
+### Changed
+- Backspace now shrinks the current word, so a fully deleted word
+  is no longer counted
+- `wordcount` widget modes now read the day file once and match
+  fields with bash regex instead of forking grep per field
+  (`today` poll: 47 ms → 16 ms in benchmarks)
+- KDE plasmoid popup and XFCE tooltip now show clicks, active
+  time, WPM, best burst, and goal progress
+- Daily JSON gains new fields; old files still load (missing = 0)
+
+## [2.0.0] - 2026-11-27
+
+### Added
+- KDE Plasma 6 plasmoid widget (`widgets/kde/org.chandan.localwordcounter`)
+  with 30s polling, detail popup, and Pause/Resume
+- XFCE Generic Monitor support via `wordcount genmon`
+  (`<txt>` / `<tool>` / `<txt-click>` markup, click toggles pause)
+- `wordcount json` and `wordcount panel` modes for scripts and other panels
+- `install.sh`, `uninstall.sh`, `scripts/install-widgets.sh`, and a `Makefile`
+- Test suite (`tests/`) and GitHub Actions CI
+- `CONTRIBUTING.md`, `SECURITY.md`, issue/PR templates
+
+### Changed
+- Core counter is now desktop-agnostic: same code on KDE/Wayland and XFCE/X11
+- Save throttle raised from 2s to 30s; pause/date checks are cached
+  instead of running on every keystroke
+- systemd unit now caps resources: `MemoryMax=32M`, `CPUQuota=5%`,
+  `Nice=10`, idle IO scheduling
+- Widget modes (`today`/`panel`/`genmon`/`json`) use bash+grep only,
+  no Python startup, so 30s polling costs almost nothing
+
+### Fixed
+- `wordcount` could exit non-zero when the PAUSED file did not exist
+  (`[[ ... ]] && echo` under `set -e`); replaced with `if` blocks
+
+## [1.0.0] - 2026-11-27
+
+### Added
+- Initial local-only word/key counter for CachyOS (KDE Plasma, Wayland)
+- `libinput debug-events --show-keycodes` based counting, daily JSON totals
+- `wordcount` CLI: `today`, `week`, `pause`, `resume`, `status`
+- systemd user service
+
+[2.1.0]: https://github.com/ChandanShakya/local-wordcounter/releases/tag/v2.1.0
+[2.0.0]: https://github.com/ChandanShakya/local-wordcounter/releases/tag/v2.0.0
+[1.0.0]: https://github.com/ChandanShakya/local-wordcounter/releases/tag/v1.0.0

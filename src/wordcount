@@ -1,0 +1,263 @@
+#!/usr/bin/env bash
+# Local-only viewer for local-wordcounter. No network, reads local files only.
+# Widget modes (panel/genmon/json/today) use only bash+grep+awk — no Python
+# startup, so polling them every 30s from KDE/XFCE costs almost nothing.
+# Heavier modes (week/month/year/all/export/info/report/heatmap/goal) use
+# Python and are run on demand only, never polled.
+set -euo pipefail
+DATA_DIR="${HOME}/.local/share/local-wordcounter"
+CONFIG_FILE="${HOME}/.config/local-wordcounter/config.json"
+PAUSE_FILE="${DATA_DIR}/PAUSED"
+today_file="${DATA_DIR}/$(date +%F).json"
+
+# Extract a numeric field from today's JSON without Python and without
+# forking grep per field: read the file once, match with bash regex.
+# Echoes 0 if absent. (Benchmarks: benchmarks/bench.py — this keeps
+# widget polls at a few ms even on slow hardware.)
+_today_content=""
+if [[ -f "$today_file" ]]; then _today_content=$(<"$today_file"); fi
+_config_content=""
+if [[ -f "$CONFIG_FILE" ]]; then _config_content=$(<"$CONFIG_FILE"); fi
+
+field() {
+  local key="$1"
+  local re="\"${key}\":[[:space:]]*([0-9]+)"
+  if [[ "$_today_content" =~ $re ]]; then echo "${BASH_REMATCH[1]}"; else echo 0; fi
+}
+
+goal_words() {
+  local re='"daily_goal_words":[[:space:]]*([0-9]+)'
+  if [[ "$_config_content" =~ $re ]]; then echo "${BASH_REMATCH[1]}"; else echo 0; fi
+}
+
+# WPM today = words / active minutes (0 if no active time yet)
+wpm_today() {
+  local w a
+  w=$(field words); a=$(field active_seconds)
+  if [[ "$a" -gt 0 ]]; then awk -v w="$w" -v a="$a" 'BEGIN{printf "%d", (w/(a/60))+0.5}';
+  else echo 0; fi
+}
+
+case "${1:-today}" in
+  today)
+    w=$(field words); g=$(goal_words)
+    extra=""
+    if [[ "$g" -gt 0 ]]; then extra="  goal=${g} ($(( w * 100 / g ))%)"; fi
+    echo "$(date +%F)  words=$w  keys=$(field keys)  chars=$(field chars)  backspaces=$(field backspaces)  clicks=$(field mouse_clicks)  active=$(( $(field active_seconds) / 60 ))m  wpm=$(wpm_today)  best_burst_wpm=$(field best_burst_wpm)${extra}"
+    if [[ -f "$PAUSE_FILE" ]]; then echo "PAUSED"; fi
+    ;;
+  json)
+    if [[ -f "$today_file" ]]; then cat "$today_file";
+    else echo "{\"date\": \"$(date +%F)\", \"keys\": 0, \"words\": 0, \"chars\": 0, \"backspaces\": 0, \"mouse_clicks\": 0, \"active_seconds\": 0, \"hourly_words\": [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0], \"hourly_keys\": [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0], \"best_burst_wpm\": 0}"; fi
+    ;;
+  panel)
+    # Short plain text for KDE Command Output / any panel: "⌨ 2,104 words"
+    w=$(field words); g=$(goal_words)
+    pct=""; if [[ "$g" -gt 0 ]]; then pct=" ($(( w * 100 / g ))%)"; fi
+    printf '⌨ %s words%s\n' "$(printf '%s' "$w" | sed ':a;s/\B[0-9]\{3\}\>/,&/;ta')" "$pct"
+    if [[ -f "$PAUSE_FILE" ]]; then echo "(paused)"; fi
+    ;;
+  genmon)
+    # XFCE xfce4-genmon-plugin markup: <txt> panel text, <tool> tooltip.
+    w=$(field words); k=$(field keys); c=$(field chars); b=$(field backspaces)
+    clicks=$(field mouse_clicks); active_m=$(( $(field active_seconds) / 60 )); wpm=$(wpm_today); g=$(goal_words)
+    goal_txt=""; if [[ "$g" -gt 0 ]]; then goal_txt=", goal $(( w * 100 / g ))% of $g"; fi
+    paused=""; click="pause"; if [[ -f "$PAUSE_FILE" ]]; then paused=" (paused)"; click="resume"; fi
+    printf '<txt>⌨ %s%s</txt>\n' "$w" "$paused"
+    printf '<tool>Today %s: %s words, %s keys, %s chars, %s backspaces, %s clicks, %sm active, %s WPM%s%s — click to %s</tool>\n' "$(date +%F)" "$w" "$k" "$c" "$b" "$clicks" "$active_m" "$wpm" "$goal_txt" "$paused" "$click"
+    printf '<txt-click>%s %s</txt-click>\n' "$0" "$click"
+    ;;
+  week|7|month|year|all|info|heatmap)
+    python3 - "$DATA_DIR" "$1" <<'PY'
+import json, sys
+from pathlib import Path
+from datetime import date, timedelta
+base = Path(sys.argv[1]); mode = sys.argv[2]
+
+def load(day):
+    p = base / f"{day}.json"
+    if p.exists():
+        try:
+            return json.load(open(p))
+        except Exception:
+            return None
+    return None
+
+def row(d, day):
+    if d:
+        print(f"{day}  words={d.get('words',0):>6}  keys={d.get('keys',0):>6}  chars={d.get('chars',0):>6}  backspaces={d.get('backspaces',0)}  clicks={d.get('mouse_clicks',0)}  active={int(d.get('active_seconds',0))//60}m")
+    else:
+        print(f"{day}  words=     0  keys=     0  chars=     0  backspaces=0  clicks=0  active=0m")
+
+def totals(days):
+    t = {"words":0,"keys":0,"chars":0,"backspaces":0,"mouse_clicks":0,"active_seconds":0}
+    active_days = 0
+    for day in days:
+        d = load(day)
+        if d:
+            if d.get("words",0) or d.get("keys",0):
+                active_days += 1
+            for k in t:
+                t[k] += int(d.get(k,0))
+    return t, active_days
+
+today = date.today()
+if mode in ("week","7"):
+    for i in range(6, -1, -1):
+        day = (today - timedelta(days=i)).isoformat()
+        row(load(day), day)
+elif mode == "month":
+    days = [(today - timedelta(days=i)).isoformat() for i in range(29, -1, -1)]
+    for day in days:
+        row(load(day), day)
+    t, ad = totals(days)
+    print(f"TOTAL last 30 days: words={t['words']} keys={t['keys']} chars={t['chars']} backspaces={t['backspaces']} clicks={t['mouse_clicks']} active={t['active_seconds']//60}m  active_days={ad}  avg_words_per_active_day={t['words']//ad if ad else 0}")
+elif mode == "year":
+    days = [(today - timedelta(days=i)).isoformat() for i in range(364, -1, -1)]
+    t, ad = totals(days)
+    print(f"TOTAL last 365 days: words={t['words']} keys={t['keys']} chars={t['chars']} backspaces={t['backspaces']} clicks={t['mouse_clicks']} active={t['active_seconds']//60}m  active_days={ad}  avg_words_per_active_day={t['words']//ad if ad else 0}")
+elif mode == "all":
+    files = sorted(base.glob("????-??-??.json")) if base.exists() else []
+    days = [p.stem for p in files]
+    t, ad = totals(days)
+    print(f"ALL TIME ({len(days)} day files, {ad} active): words={t['words']} keys={t['keys']} chars={t['chars']} backspaces={t['backspaces']} clicks={t['mouse_clicks']} active={t['active_seconds']//60}m")
+elif mode == "info":
+    files = sorted(base.glob("????-??-??.json")) if base.exists() else []
+    days = [p.stem for p in files]
+    t, ad = totals(days)
+    size = sum(p.stat().st_size for p in files) if files else 0
+    # streak: consecutive days ending today or yesterday with words>0
+    streak = 0
+    start = today if (load(today.isoformat()) or {}).get("words",0) else today - timedelta(days=1)
+    d = start
+    while (load(d.isoformat()) or {}).get("words",0):
+        streak += 1
+        d -= timedelta(days=1)
+    best_day, best_words = "-", 0
+    for day in days:
+        dd = load(day) or {}
+        if dd.get("words",0) > best_words:
+            best_words, best_day = dd["words"], day
+    print(f"days_tracked={len(days)} active_days={ad} streak_days={streak} best_day={best_day} best_words={best_words} data_bytes={size}")
+    print(f"all_time: words={t['words']} keys={t['keys']} chars={t['chars']} backspaces={t['backspaces']} clicks={t['mouse_clicks']} active={t['active_seconds']//60}m")
+elif mode == "heatmap":
+    d = load(today.isoformat()) or {}
+    heat = d.get("heatmap")
+    if not heat:
+        print("Heatmap is off (default). Enable with: wordcount goal --heatmap on")
+        print("It stores per-key press counts only (never the sequence) in today's JSON.")
+    else:
+        for k, v in sorted(heat.items(), key=lambda x: -x[1])[:30]:
+            print(f"{k:24} {v}")
+PY
+    ;;
+  export)
+    python3 - "$DATA_DIR" "${2:-csv}" <<'PY'
+import csv, json, sys
+from pathlib import Path
+base = Path(sys.argv[1]); fmt = sys.argv[2]
+files = sorted(base.glob("????-??-??.json")) if base.exists() else []
+rows = []
+for p in files:
+    try:
+        d = json.load(open(p))
+    except Exception:
+        continue
+    rows.append({k: d.get(k, 0) for k in ("date","words","keys","chars","backspaces","mouse_clicks","active_seconds","best_burst_wpm")})
+if fmt == "json":
+    print(json.dumps(rows, indent=2))
+elif fmt == "csv":
+    w = csv.DictWriter(sys.stdout, fieldnames=["date","words","keys","chars","backspaces","mouse_clicks","active_seconds","best_burst_wpm"])
+    w.writeheader()
+    for r in rows:
+        w.writerow(r)
+else:
+    print("Usage: wordcount export [csv|json]", file=sys.stderr); sys.exit(1)
+PY
+    ;;
+  goal)
+    python3 - "$CONFIG_FILE" "${2:-}" "${3:-}" <<'PY'
+import json, sys
+from pathlib import Path
+cfg_path = Path(sys.argv[1]); arg = sys.argv[2]; val = sys.argv[3]
+cfg = {"daily_goal_words": 0, "track_mouse": True, "track_heatmap": False}
+if cfg_path.exists():
+    try:
+        cfg.update(json.loads(cfg_path.read_text()))
+    except Exception:
+        pass
+def save():
+    cfg_path.parent.mkdir(parents=True, exist_ok=True)
+    cfg_path.write_text(json.dumps(cfg, indent=2) + "\n")
+if arg == "":
+    print(f"daily_goal_words={cfg.get('daily_goal_words',0)} track_mouse={cfg.get('track_mouse',True)} track_heatmap={cfg.get('track_heatmap',False)}")
+elif arg == "--heatmap":
+    cfg["track_heatmap"] = (val == "on")
+    save(); print(f"track_heatmap={cfg['track_heatmap']} (restart service: systemctl --user restart local-wordcounter)")
+elif arg == "--mouse":
+    cfg["track_mouse"] = (val == "on")
+    save(); print(f"track_mouse={cfg['track_mouse']} (restart service: systemctl --user restart local-wordcounter)")
+else:
+    try:
+        cfg["daily_goal_words"] = max(0, int(arg))
+    except ValueError:
+        print("Usage: wordcount goal [WORDS|--heatmap on|off|--mouse on|off]", file=sys.stderr); sys.exit(1)
+    save(); print(f"daily_goal_words={cfg['daily_goal_words']}")
+PY
+    ;;
+  report)
+    python3 - "$DATA_DIR" <<'PY'
+import json, sys
+from pathlib import Path
+from datetime import date, timedelta
+base = Path(sys.argv[1]); base.mkdir(parents=True, exist_ok=True)
+today = date.today()
+days = [(today - timedelta(days=i)).isoformat() for i in range(13, -1, -1)]
+rows = []
+for day in days:
+    p = base / f"{day}.json"
+    d = {}
+    if p.exists():
+        try: d = json.load(open(p))
+        except Exception: d = {}
+    rows.append((day, d))
+maxw = max([d.get("words",0) for _, d in rows] + [1])
+def bars(vals, labels):
+    mx = max(vals + [1])
+    out = []
+    for v, lab in zip(vals, labels):
+        pct = int(v * 100 / mx) if mx else 0
+        out.append(f'<div class="row"><span class="lab">{lab}</span><span class="bar" style="width:{pct}%"></span><span class="val">{v}</span></div>')
+    return "\n".join(out)
+today_d = rows[-1][1] if rows else {}
+hourly = today_d.get("hourly_words") or [0]*24
+heat = today_d.get("heatmap") or {}
+heat_rows = "".join(f"<tr><td>{k}</td><td>{v}</td></tr>" for k, v in sorted(heat.items(), key=lambda x: -x[1])[:20])
+html = f"""<!doctype html><html><head><meta charset="utf-8"><title>Local Word Counter report</title>
+<style>body{{font-family:system-ui,sans-serif;margin:2rem;max-width:800px}} .row{{display:flex;align-items:center;gap:.5rem;margin:.2rem 0}} .lab{{width:7rem;font-size:.85rem}} .bar{{display:inline-block;height:1rem;background:#4a90d9;min-width:2px}} .val{{font-size:.85rem}} table{{border-collapse:collapse}} td{{padding:.2rem .6rem;border-bottom:1px solid #ddd}}</style></head>
+<body><h1>Local Word Counter — local report</h1>
+<p>Generated locally. No data leaves this machine. Today: <b>{today_d.get('words',0)} words</b>, {today_d.get('keys',0)} keys, {today_d.get('mouse_clicks',0)} clicks, {int(today_d.get('active_seconds',0))//60} active minutes, best burst {today_d.get('best_burst_wpm',0)} WPM.</p>
+<h2>Words per day (last 14 days)</h2>{bars([d.get('words',0) for _,d in rows], [day[5:] for day,_ in rows])}
+<h2>Words per hour (today)</h2>{bars(hourly, [f"{h:02d}:00" for h in range(24)])}
+{f"<h2>Top keys today (heatmap opt-in)</h2><table>{heat_rows}</table>" if heat else "<p>Heatmap is off. Enable with <code>wordcount goal --heatmap on</code>.</p>"}
+</body></html>"""
+out = base / "report.html"
+out.write_text(html)
+print(out)
+PY
+    ;;
+  pause)
+    mkdir -p "$DATA_DIR"; touch "$PAUSE_FILE"; echo "Paused. Counting stopped."
+    ;;
+  resume)
+    rm -f "$PAUSE_FILE"; echo "Resumed."
+    ;;
+  status)
+    systemctl --user status local-wordcounter.service --no-pager || true
+    "$0" today
+    ;;
+  *)
+    echo "Usage: wordcount [today|week|month|year|all|info|json|panel|genmon|export csv|json|goal [N|--heatmap on|off|--mouse on|off]|heatmap|report|pause|resume|status]" >&2
+    exit 1
+    ;;
+esac

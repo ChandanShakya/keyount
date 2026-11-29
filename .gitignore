@@ -1,0 +1,26 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+
+# Local data — never commit your own typing stats
+*.json.tmp
+PAUSED
+local-wordcounter-data/
+report.html
+benchmarks/results*.json
+
+# Editors / OS
+.vscode/
+.idea/
+*.swp
+*~
+.DS_Store
+
+# Build / packaging
+*.zip
+*.tar.gz
+dist/
+build/

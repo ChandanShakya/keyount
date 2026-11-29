@@ -1,0 +1,18 @@
+{
+    "KPackageStructure": "Plasma/Applet",
+    "KPlugin": {
+        "Authors": [
+            {
+                "Name": "Chandan (local)"
+            }
+        ],
+        "Category": "Utilities",
+        "Description": "Local-only words typed today. No network, reads ~/.local/share/local-wordcounter/YYYY-MM-DD.json via wordcount json.",
+        "Icon": "input-keyboard",
+        "Id": "org.chandan.localwordcounter",
+        "Name": "Local Word Counter",
+        "Version": "2.1"
+    },
+    "X-Plasma-API-Minimum-Version": "6.0",
+    "X-Plasma-MainScript": "ui/main.qml"
+}
