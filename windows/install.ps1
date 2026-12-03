@@ -32,6 +32,41 @@ $ErrorActionPreference = "Stop"
 # PowerShell 7's progress bar works fine, so keep it.
 if ($PSVersionTable.PSVersion.Major -lt 7) {
     $ProgressPreference = "SilentlyContinue"
+    # Older Windows/PS 5.1 may default below TLS 1.2; GitHub needs it.
+    [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
+}
+
+# Download with a lightweight console progress line. Used on
+# PowerShell 5.1, where the built-in progress bar is broken-slow;
+# prints percent + MB on one updating line instead.
+function Get-FileWithProgress($Url, $OutFile) {
+    $req = [System.Net.HttpWebRequest]::Create($Url)
+    $req.UserAgent = "Keyount installer"
+    $resp = $req.GetResponse()
+    $total = $resp.ContentLength
+    $stream = $resp.GetResponseStream()
+    $fs = [System.IO.File]::Create($OutFile)
+    $buffer = New-Object byte[] 65536
+    $read = 0
+    $lastPct = -1
+    try {
+        while (($n = $stream.Read($buffer, 0, $buffer.Length)) -gt 0) {
+            $fs.Write($buffer, 0, $n)
+            $read += $n
+            if ($total -gt 0) {
+                $pct = [int](100 * $read / $total)
+                if ($pct -ne $lastPct) {
+                    $lastPct = $pct
+                    [Console]::Write("`rDownloading... $pct% ($([math]::Round($read / 1MB, 1)) MB / $([math]::Round($total / 1MB, 1)) MB)   ")
+                }
+            }
+        }
+    } finally {
+        $fs.Close()
+        $stream.Close()
+        $resp.Close()
+    }
+    [Console]::WriteLine()
 }
 
 $InstallDir = Join-Path $env:LOCALAPPDATA "keyount"
@@ -90,7 +125,11 @@ if ((Test-Path $CounterExe) -and (Test-Path $TrayExe) -and (Test-Path $CliExe)) 
 try {
     if ($BinaryOk) { throw "skip-download" }
     Write-Host "Downloading standalone binaries from: $ZipUrl"
-    Invoke-WebRequest -Uri $ZipUrl -OutFile $ZipPath -UseBasicParsing
+    if ($PSVersionTable.PSVersion.Major -lt 7) {
+        Get-FileWithProgress $ZipUrl $ZipPath
+    } else {
+        Invoke-WebRequest -Uri $ZipUrl -OutFile $ZipPath -UseBasicParsing
+    }
     Expand-Archive -Path $ZipPath -DestinationPath $InstallDir -Force
     $CounterExe = Join-Path $InstallDir "keyount.exe"
     $TrayExe = Join-Path $InstallDir "keyount-tray.exe"
