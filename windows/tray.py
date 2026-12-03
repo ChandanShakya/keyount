@@ -45,12 +45,36 @@ WORDCOUNT_EXE = HERE / "wordcount.exe"
 WORDCOUNT_PY = HERE / "wordcount.py"
 
 
-def today_words():
+CONFIG_PATH = Path.home() / ".config" / "keyount" / "config.json"
+# Hide the console window when spawning wordcount.exe (a console
+# app) from this windowless tray process — without it, a cmd
+# window flashes open and closes on every call.
+NO_WINDOW = getattr(subprocess, "CREATE_NO_WINDOW", 0)
+
+
+def today_data():
     p = DATA_DIR / f"{date.today().isoformat()}.json"
     try:
-        return int(json.loads(p.read_text(encoding="utf-8")).get("words", 0))
+        return json.loads(p.read_text(encoding="utf-8"))
+    except Exception:
+        return {}
+
+
+def today_words():
+    return int(today_data().get("words", 0))
+
+
+def daily_goal():
+    try:
+        return int(json.loads(CONFIG_PATH.read_text(encoding="utf-8"))
+                   .get("daily_goal_words", 0))
     except Exception:
         return 0
+
+
+def fmt_active(seconds):
+    m = int(seconds) // 60
+    return f"{m // 60}h {m % 60:02d}m" if m >= 60 else f"{m}m"
 
 
 def make_icon():
@@ -72,7 +96,8 @@ def run_wordcount(*args):
         cmd = [str(WORDCOUNT_EXE), *args]
     else:
         cmd = [sys.executable, str(WORDCOUNT_PY), *args]
-    subprocess.Popen(cmd, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    subprocess.Popen(cmd, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+                     creationflags=NO_WINDOW)
 
 
 def main():
@@ -82,22 +107,53 @@ def main():
         icon.update_menu()
 
     def open_report(icon, item):
-        report = DATA_DIR / "report.html"
-        # The Linux CLI generates report.html; on Windows generate a
-        # minimal pointer instead of failing silently.
-        if report.exists():
-            subprocess.Popen(["cmd", "/c", "start", "", str(report)])
+        # Generate report.html via the CLI (hidden, no console
+        # flash), then open it in the default browser.
+        if WORDCOUNT_EXE.exists():
+            cmd = [str(WORDCOUNT_EXE), "report"]
         else:
-            run_wordcount("today")
+            cmd = [sys.executable, str(WORDCOUNT_PY), "report"]
+        try:
+            subprocess.run(cmd, stdout=subprocess.DEVNULL,
+                           stderr=subprocess.DEVNULL,
+                           creationflags=NO_WINDOW, timeout=30)
+        except Exception:
+            pass
+        report = DATA_DIR / "report.html"
+        if report.exists():
+            import os
+            os.startfile(str(report))  # noqa: S606 - local file, user clicked
+
+    def refresh_now(icon, item):
+        icon.title = f"Keyount — {today_words():,} words today"
+        icon.menu = menu()
+        icon.update_menu()
 
     def quit_app(icon, item):
         icon.stop()
 
     def menu():
         paused = PAUSE_FILE.exists()
+        d = today_data()
+        words = int(d.get("words", 0))
+        goal = daily_goal()
+        words_line = f"Words: {words:,}" + (f" / {goal:,} goal" if goal else "")
         return pystray.Menu(
-            pystray.MenuItem(f"Today: {today_words():,} words", None, enabled=False),
+            pystray.MenuItem(words_line, None, enabled=False),
+            pystray.MenuItem(
+                f"Keys: {int(d.get('keys', 0)):,}  •  Chars: {int(d.get('chars', 0)):,}",
+                None, enabled=False),
+            pystray.MenuItem(
+                f"Backspaces: {int(d.get('backspaces', 0)):,}  •  "
+                f"Clicks: {int(d.get('mouse_clicks', 0)):,}",
+                None, enabled=False),
+            pystray.MenuItem(
+                f"Active: {fmt_active(d.get('active_seconds', 0))}  •  "
+                f"Best burst: {int(d.get('best_burst_wpm', 0))} WPM",
+                None, enabled=False),
+            pystray.Menu.SEPARATOR,
             pystray.MenuItem("Resume" if paused else "Pause", toggle),
+            pystray.MenuItem("Refresh", refresh_now),
             pystray.MenuItem("Open report", open_report),
             pystray.MenuItem("Quit", quit_app),
         )

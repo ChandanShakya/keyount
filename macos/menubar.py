@@ -60,6 +60,7 @@ class WordCounterApp(rumps.App):
             None,
             self.toggle_item,
             rumps.MenuItem("Refresh", callback=self.refresh),
+            rumps.MenuItem("Open report", callback=self.open_report),
             rumps.MenuItem("Quit", callback=rumps.quit_application),
         ]
         self.refresh(None)
@@ -73,7 +74,10 @@ class WordCounterApp(rumps.App):
         active_min = int(d.get("active_seconds", 0)) // 60
         self.stats_item.title = (
             f"{words:,} words • {int(d.get('keys', 0)):,} keys • "
-            f"{int(d.get('mouse_clicks', 0)):,} clicks • {active_min} min active"
+            f"{int(d.get('chars', 0)):,} chars • "
+            f"{int(d.get('backspaces', 0)):,} backspaces • "
+            f"{int(d.get('mouse_clicks', 0)):,} clicks • {active_min} min active • "
+            f"best {int(d.get('best_burst_wpm', 0))} WPM"
         )
         self.toggle_item.title = "Resume" if paused else "Pause"
 
@@ -86,6 +90,20 @@ class WordCounterApp(rumps.App):
             cmd = [sys.executable, str(WORDCOUNT_PY), "toggle"]
         subprocess.Popen(cmd, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
         rumps.Timer(lambda _: self.refresh(None), 0.3).start()
+
+    def open_report(self, _sender):
+        if WORDCOUNT_BIN.exists():
+            cmd = [str(WORDCOUNT_BIN), "report"]
+        else:
+            cmd = [sys.executable, str(WORDCOUNT_PY), "report"]
+        try:
+            subprocess.run(cmd, stdout=subprocess.DEVNULL,
+                           stderr=subprocess.DEVNULL, timeout=30)
+        except Exception:
+            pass
+        report = DATA_DIR / "report.html"
+        if report.exists():
+            subprocess.Popen(["open", str(report)])
 
 
 if __name__ == "__main__":

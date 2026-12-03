@@ -129,6 +129,44 @@ def cmd_panel():
         print("(paused)")
 
 
+def cmd_report():
+    """Write report.html into DATA_DIR (same report as the Linux CLI)."""
+    DATA_DIR.mkdir(parents=True, exist_ok=True)
+    today = date.today()
+    days = [(today - timedelta(days=i)).isoformat() for i in range(13, -1, -1)]
+    rows = [(day, load(day) or {}) for day in days]
+
+    def bars(vals, labels):
+        mx = max(vals + [1])
+        out = []
+        for v, lab in zip(vals, labels):
+            pct = int(v * 100 / mx) if mx else 0
+            out.append(f'<div class="row"><span class="lab">{lab}</span>'
+                       f'<span class="bar" style="width:{pct}%"></span>'
+                       f'<span class="val">{v}</span></div>')
+        return "\n".join(out)
+
+    today_d = rows[-1][1] if rows else {}
+    hourly = today_d.get("hourly_words") or [0] * 24
+    heat = today_d.get("heatmap") or {}
+    heat_rows = "".join(
+        f"<tr><td>{k}</td><td>{v}</td></tr>"
+        for k, v in sorted(heat.items(), key=lambda x: -x[1])[:20])
+    heat_section = (f"<h2>Top keys today (heatmap opt-in)</h2><table>{heat_rows}</table>"
+                    if heat else "<p>Heatmap is off (opt-in in config).</p>")
+    html = f"""<!doctype html><html><head><meta charset="utf-8"><title>Keyount report</title>
+<style>body{{font-family:system-ui,sans-serif;margin:2rem;max-width:800px}} .row{{display:flex;align-items:center;gap:.5rem;margin:.2rem 0}} .lab{{width:7rem;font-size:.85rem}} .bar{{display:inline-block;height:1rem;background:#4a90d9;min-width:2px}} .val{{font-size:.85rem}} table{{border-collapse:collapse}} td{{padding:.2rem .6rem;border-bottom:1px solid #ddd}}</style></head>
+<body><h1>Keyount — local report</h1>
+<p>Generated locally. No data leaves this machine. Today: <b>{today_d.get('words', 0)} words</b>, {today_d.get('keys', 0)} keys, {today_d.get('mouse_clicks', 0)} clicks, {int(today_d.get('active_seconds', 0)) // 60} active minutes, best burst {today_d.get('best_burst_wpm', 0)} WPM.</p>
+<h2>Words per day (last 14 days)</h2>{bars([d.get('words', 0) for _, d in rows], [day[5:] for day, _ in rows])}
+<h2>Words per hour (today)</h2>{bars(hourly, [f"{h:02d}:00" for h in range(24)])}
+{heat_section}
+</body></html>"""
+    out = DATA_DIR / "report.html"
+    out.write_text(html, encoding="utf-8")
+    print(out)
+
+
 def main(argv):
     # Windows consoles may default to a legacy codepage; the panel
     # output contains ⌨. Never crash on encoding.
@@ -161,6 +199,8 @@ def main(argv):
               f"backspaces={t['backspaces']} clicks={t['mouse_clicks']} "
               f"active={t['active_seconds'] // 60}m  active_days={ad}  "
               f"avg_words_per_active_day={t['words'] // ad if ad else 0}")
+    elif mode == "report":
+        cmd_report()
     elif mode == "pause":
         DATA_DIR.mkdir(parents=True, exist_ok=True)
         PAUSE_FILE.touch()
@@ -177,7 +217,7 @@ def main(argv):
             PAUSE_FILE.touch()
             print("Paused. Counting stopped.")
     else:
-        print("Usage: wordcount.py [today|week|month|json|history-json|panel|pause|resume|toggle]",
+        print("Usage: wordcount.py [today|week|month|json|history-json|panel|report|pause|resume|toggle]",
               file=sys.stderr)
         return 1
     return 0

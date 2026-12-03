@@ -69,6 +69,22 @@ function Get-FileWithProgress($Url, $OutFile) {
     [Console]::WriteLine()
 }
 
+# Desktop shortcut "Keyount Report": regenerates report.html and
+# opens it in the browser. $CliInvoke is the wordcount command
+# line (exe path, or pythonw + script) as a single string.
+function New-ReportShortcut($CliInvoke) {
+    $desktop = [Environment]::GetFolderPath("Desktop")
+    $lnk = Join-Path $desktop "Keyount Report.lnk"
+    $reportHtml = Join-Path $env:USERPROFILE ".local\share\keyount\report.html"
+    $shell = New-Object -ComObject WScript.Shell
+    $sc = $shell.CreateShortcut($lnk)
+    $sc.TargetPath = "powershell.exe"
+    $sc.Arguments = "-WindowStyle Hidden -Command `"$CliInvoke report; Start-Process '$reportHtml'`""
+    $sc.Description = "Open your Keyount local report"
+    $sc.Save()
+    Write-Host "Desktop shortcut created: Keyount Report"
+}
+
 $InstallDir = Join-Path $env:LOCALAPPDATA "keyount"
 $TaskName = "Keyount"
 $TrayTaskName = "Keyount Tray"
@@ -168,6 +184,8 @@ if ($BinaryOk) {
     Start-ScheduledTask -TaskName $TrayTaskName
     Write-Host "Counter + tray started."
 
+    New-ReportShortcut "& '$CliExe'"
+
     Write-Host ""
     Write-Host "Verify:"
     Write-Host "  & `"$CliExe`" today"
@@ -264,6 +282,8 @@ if ($TrayReady) {
 # 4. Start the counter now
 Start-ScheduledTask -TaskName $TaskName
 Write-Host "Counter started."
+
+New-ReportShortcut "& '$pythonwPath' '$InstallDir\wordcount.py'"
 
 Write-Host ""
 Write-Host "Verify:"

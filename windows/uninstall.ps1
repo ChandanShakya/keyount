@@ -41,6 +41,9 @@ Get-CimInstance Win32_Process -Filter "Name = 'pythonw.exe'" -ErrorAction Silent
     Where-Object { $_.CommandLine -like "*counter_win.py*" -or $_.CommandLine -like "*tray.py*" } |
     ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }
 
+$Shortcut = Join-Path ([Environment]::GetFolderPath("Desktop")) "Keyount Report.lnk"
+Remove-Item -Force $Shortcut -ErrorAction SilentlyContinue
+
 foreach ($dir in $InstallDirs) {
     if (Test-Path $dir) {
         Remove-Item -Recurse -Force $dir
