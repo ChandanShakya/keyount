@@ -25,8 +25,17 @@ if ! command -v python3 >/dev/null 2>&1; then
 fi
 
 # 2. input group (warn only — changing groups needs sudo + re-login)
-if id -nG "$USER" | grep -qw input; then
+# NOTE: `id -nG "$USER"` reads the account database, `id -nG` reads this
+# session's actual credentials. A user added to the group after login is
+# in the database but the running session (and systemd user services)
+# won't have the group until re-login — check the session, not just the db.
+if id -nG | grep -qw input; then
   echo "input group: OK"
+elif id -nG "$USER" | grep -qw input; then
+  echo "WARNING: you are in the 'input' group, but this login session"
+  echo "  doesn't have it yet (added after login?). The service will get"
+  echo "  'Permission denied' on /dev/input/event* until you log out"
+  echo "  and log back in. Then: systemctl --user restart local-wordcounter"
 else
   echo "WARNING: you are not in the 'input' group yet."
   echo "  Run:  sudo usermod -aG input \"$USER\""
