@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-Cross-platform viewer for Local Word Counter (Windows + macOS ports).
+Cross-platform viewer for Keyount (Windows + macOS ports).
 
 Reads the same daily JSON files the counters write — no network,
 local files only. Output formats mirror the Linux `wordcount` CLI
@@ -11,8 +11,8 @@ local files only. Output formats mirror the Linux `wordcount` CLI
 
 Paths follow the Linux layout under your home directory on every
 platform (Path.home()-based):
-  data:   ~/.local/share/local-wordcounter/YYYY-MM-DD.json
-  config: ~/.config/local-wordcounter/config.json
+  data:   ~/.local/share/keyount/YYYY-MM-DD.json
+  config: ~/.config/keyount/config.json
 
 Standard library only.
 """
@@ -21,8 +21,8 @@ import sys
 from datetime import date, timedelta
 from pathlib import Path
 
-DATA_DIR = Path.home() / ".local" / "share" / "local-wordcounter"
-CONFIG_FILE = Path.home() / ".config" / "local-wordcounter" / "config.json"
+DATA_DIR = Path.home() / ".local" / "share" / "keyount"
+CONFIG_FILE = Path.home() / ".config" / "keyount" / "config.json"
 PAUSE_FILE = DATA_DIR / "PAUSED"
 
 

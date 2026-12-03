@@ -20,8 +20,8 @@ After the normal [Windows install](/getting-started/install/):
 
 ```powershell
 pip install pystray Pillow
-copy windows\tray.py "$env:LOCALAPPDATA\local-wordcounter\"
-pythonw "$env:LOCALAPPDATA\local-wordcounter\tray.py"
+copy windows\tray.py "$env:LOCALAPPDATA\keyount\"
+pythonw "$env:LOCALAPPDATA\keyount\tray.py"
 ```
 
 (Adjust the `copy` source path if you are not in a clone — the
@@ -32,10 +32,10 @@ file is in the repo's `windows/` folder.)
 The counter itself needs no window: check stats any time with
 
 ```powershell
-python "$env:LOCALAPPDATA\local-wordcounter\wordcount.py" today
+python "$env:LOCALAPPDATA\keyount\wordcount.py" today
 ```
 
-Tip: add `%LOCALAPPDATA%\local-wordcounter` to your PATH or make
+Tip: add `%LOCALAPPDATA%\keyount` to your PATH or make
 a `wordcount.cmd` shim if you want the short name.
 
 See [Troubleshooting](/guides/troubleshooting/) if your antivirus

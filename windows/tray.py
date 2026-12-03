@@ -34,7 +34,7 @@ except ImportError:
           file=sys.stderr)
     raise SystemExit(1)
 
-DATA_DIR = Path.home() / ".local" / "share" / "local-wordcounter"
+DATA_DIR = Path.home() / ".local" / "share" / "keyount"
 PAUSE_FILE = DATA_DIR / "PAUSED"
 HERE = Path(__file__).resolve().parent
 WORDCOUNT = HERE / "wordcount.py"
@@ -92,12 +92,12 @@ def main():
             pystray.MenuItem("Quit", quit_app),
         )
 
-    icon = pystray.Icon("local-wordcounter", make_icon(),
-                        "Local Word Counter", menu=menu())
+    icon = pystray.Icon("keyount", make_icon(),
+                        "Keyount", menu=menu())
 
     def refresh_loop():
         while True:
-            icon.title = f"Local Word Counter — {today_words():,} words today"
+            icon.title = f"Keyount — {today_words():,} words today"
             icon.menu = menu()
             time.sleep(30)
 

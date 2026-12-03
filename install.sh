@@ -1,13 +1,13 @@
 #!/usr/bin/env bash
-# Install Local Word Counter: core + CLI + systemd user service + widget.
+# Install Keyount: core + CLI + systemd user service + widget.
 # Local only — the counter itself never uses the network. Safe to re-run
 # (idempotent).
 #
 # Two ways to run this:
 #   1. From a clone:  bash install.sh
 #   2. Without cloning (downloads the source tarball to a temp dir):
-#        curl -fsSL https://raw.githubusercontent.com/ChandanShakya/local-wordcounter/main/install.sh | bash
-#      Set LWC_TARBALL_URL to override the download URL (e.g. a fork,
+#        curl -fsSL https://raw.githubusercontent.com/ChandanShakya/keyount/main/install.sh | bash
+#      Set KEYOUNT_TARBALL_URL to override the download URL (e.g. a fork,
 #      or a local file:// tarball for testing).
 set -euo pipefail
 
@@ -16,11 +16,11 @@ USER="${USER:-$(id -un)}"
 
 # --- Bootstrap: if the repo files aren't next to this script, fetch them ---
 SCRIPT_DIR="$(cd "$(dirname "$0")" 2>/dev/null && pwd || echo ".")"
-if [ ! -f "$SCRIPT_DIR/src/local-wordcounter.py" ]; then
-  TARBALL_URL="${LWC_TARBALL_URL:-https://github.com/ChandanShakya/local-wordcounter/archive/refs/heads/main.tar.gz}"
+if [ ! -f "$SCRIPT_DIR/src/keyount.py" ]; then
+  TARBALL_URL="${KEYOUNT_TARBALL_URL:-https://github.com/ChandanShakya/keyount/archive/refs/heads/main.tar.gz}"
   TMP_DIR="$(mktemp -d)"
   trap 'rm -rf "$TMP_DIR"' EXIT
-  echo "== Local Word Counter installer =="
+  echo "== Keyount installer =="
   echo "Downloading source from: $TARBALL_URL"
   if command -v curl >/dev/null 2>&1; then
     curl -fsSL "$TARBALL_URL" -o "$TMP_DIR/src.tar.gz"
@@ -32,10 +32,10 @@ if [ ! -f "$SCRIPT_DIR/src/local-wordcounter.py" ]; then
     exit 1
   fi
   tar -xzf "$TMP_DIR/src.tar.gz" -C "$TMP_DIR"
-  # The tarball contains a single top-level dir (local-wordcounter-main/)
+  # The tarball contains a single top-level dir (keyount-main/)
   SRC_DIR="$(find "$TMP_DIR" -mindepth 1 -maxdepth 1 -type d | head -n 1)"
-  if [ -z "$SRC_DIR" ] || [ ! -f "$SRC_DIR/src/local-wordcounter.py" ]; then
-    echo "ERROR: download/extract failed (src/local-wordcounter.py not found)." >&2
+  if [ -z "$SRC_DIR" ] || [ ! -f "$SRC_DIR/src/keyount.py" ]; then
+    echo "ERROR: download/extract failed (src/keyount.py not found)." >&2
     exit 1
   fi
   cd "$SRC_DIR"
@@ -44,10 +44,23 @@ else
 fi
 
 BIN_DIR="${HOME}/.local/bin"
-DATA_DIR="${HOME}/.local/share/local-wordcounter"
+DATA_DIR="${HOME}/.local/share/keyount"
 UNIT_DIR="${HOME}/.config/systemd/user"
 
-echo "== Local Word Counter installer =="
+echo "== Keyount installer =="
+
+# 0. Migration: remove the pre-rebrand service (local-wordcounter)
+# if present, so only the new keyount.service runs. Data/config dirs
+# are migrated by counter_core.py on first start.
+OLD_UNIT="$UNIT_DIR/local-wordcounter.service"
+if [ -f "$OLD_UNIT" ]; then
+  echo "Migrating: removing old local-wordcounter.service..."
+  systemctl --user disable --now local-wordcounter.service 2>/dev/null || true
+  rm -f "$OLD_UNIT"
+  rm -rf "$UNIT_DIR/local-wordcounter.service.d"
+  rm -f "$BIN_DIR/local-wordcounter.py"
+  systemctl --user daemon-reload 2>/dev/null || true
+fi
 
 # 1. Check libinput (we do not install packages for you)
 if ! command -v libinput >/dev/null 2>&1; then
@@ -68,7 +81,7 @@ fi
 # session's actual credentials. A user added to the group after login is
 # in the database but the running session (and systemd user services)
 # won't have the group until re-login — check the session, not just the db.
-DROPIN_DIR="$UNIT_DIR/local-wordcounter.service.d"
+DROPIN_DIR="$UNIT_DIR/keyount.service.d"
 DROPIN_FILE="$DROPIN_DIR/sg-input.conf"
 NEED_RESTART=0
 if id -nG | grep -qw input; then
@@ -84,7 +97,7 @@ elif id -nG "$USER" | grep -qw input; then
   echo "  doesn't have it yet (added after login?)."
   # No-restart fallback: run the service via `sg input`, which applies
   # the group immediately without a re-login. Remove after next login
-  # with: systemctl --user revert local-wordcounter
+  # with: systemctl --user revert keyount
   # Note: some distros (e.g. CachyOS util-linux) ship `newgrp` but not
   # the `sg` symlink. Same binary, behaviour picked by argv[0] — so a
   # symlink named `sg` in ~/.local/bin works as sg.
@@ -102,40 +115,40 @@ elif id -nG "$USER" | grep -qw input; then
     cat > "$DROPIN_FILE" <<EOF
 [Service]
 ExecStart=
-ExecStart=$SG_BIN input -c "/usr/bin/python3 $BIN_DIR/local-wordcounter.py"
+ExecStart=$SG_BIN input -c "/usr/bin/python3 $BIN_DIR/keyount.py"
 EOF
     echo "  Wrote sg drop-in so counting works NOW without re-login:"
     echo "    $DROPIN_FILE"
     echo "  After your next login you can remove it:"
-    echo "    systemctl --user revert local-wordcounter"
+    echo "    systemctl --user revert keyount"
     NEED_RESTART=1
   else
     echo "  The service will get 'Permission denied' on /dev/input/event*"
     echo "  until you log out and log back in. Then:"
-    echo "    systemctl --user restart local-wordcounter"
+    echo "    systemctl --user restart keyount"
   fi
 else
   echo "WARNING: you are not in the 'input' group yet."
   echo "  Run:  sudo usermod -aG input \"$USER\""
   echo "  Then log out and log back in, and re-run this installer"
-  echo "  (or just restart the service: systemctl --user restart local-wordcounter)."
+  echo "  (or just restart the service: systemctl --user restart keyount)."
 fi
 
 # 3. Install core + CLI + service
 mkdir -p "$BIN_DIR" "$DATA_DIR" "$UNIT_DIR"
-install -m 0755 src/local-wordcounter.py "$BIN_DIR/local-wordcounter.py"
+install -m 0755 src/keyount.py "$BIN_DIR/keyount.py"
 install -m 0644 src/counter_core.py "$BIN_DIR/counter_core.py"
 install -m 0755 src/wordcount "$BIN_DIR/wordcount"
-install -m 0644 systemd/local-wordcounter.service "$UNIT_DIR/local-wordcounter.service"
-echo "Installed: $BIN_DIR/local-wordcounter.py, $BIN_DIR/counter_core.py, $BIN_DIR/wordcount"
+install -m 0644 systemd/keyount.service "$UNIT_DIR/keyount.service"
+echo "Installed: $BIN_DIR/keyount.py, $BIN_DIR/counter_core.py, $BIN_DIR/wordcount"
 
 # 4. Enable the user service
 systemctl --user daemon-reload
-systemctl --user enable --now local-wordcounter.service
+systemctl --user enable --now keyount.service
 # Always restart: picks up new code/drop-in changes on re-install
 # (enable --now alone would leave an already-running old process).
-systemctl --user restart local-wordcounter.service
-echo "Service: enabled and started (local-wordcounter.service)"
+systemctl --user restart keyount.service
+echo "Service: enabled and started (keyount.service)"
 
 # 5. Widget for the current desktop (auto-detects KDE/XFCE/GNOME/
 # Cinnamon/tiling/MATE/LXQt). A widget failure must not fail the

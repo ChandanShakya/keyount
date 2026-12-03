@@ -1,6 +1,6 @@
 # Benchmarks
 
-Local Word Counter is designed to be unnoticeable: event-driven, no
+Keyount is designed to be unnoticeable: event-driven, no
 polling in the core, one tiny disk write per 2s at most while typing, systemd-capped
 at 32 MB RAM / 5% CPU. This file records measured numbers so those
 claims are checkable, plus how to reproduce them on your own hardware.

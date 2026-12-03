@@ -1,12 +1,12 @@
 # Security Policy
 
-Local Word Counter reads keyboard events to count them. Tools in this
+Keyount reads keyboard events to count them. Tools in this
 category deserve extra scrutiny, so here is exactly what it does and
 does not do.
 
 ## What it stores
 
-Only daily totals in `~/.local/share/local-wordcounter/YYYY-MM-DD.json`:
+Only daily totals in `~/.local/share/keyount/YYYY-MM-DD.json`:
 
 ```json
 {"date": "2026-11-27", "keys": 12345, "words": 2104, "chars": 9800,
@@ -33,7 +33,7 @@ text, says slightly more about you than plain totals do.
 Verify it yourself:
 
 ```bash
-grep -Ei 'socket|urllib|requests|curl|wget|http' src/local-wordcounter.py
+grep -Ei 'socket|urllib|requests|curl|wget|http' src/keyount.py
 # (no matches expected)
 ```
 

@@ -7,11 +7,11 @@ Pause/Resume. Polls `wordcount json` every 30s.
 
 ```bash
 mkdir -p ~/.local/share/cinnamon/applets
-cp -r widgets/cinnamon/local-wordcounter@chandanshakya.github.io \
+cp -r widgets/cinnamon/keyount@chandanshakya.github.io \
   ~/.local/share/cinnamon/applets/
 ```
 
-Then right-click panel → **Applets** → enable **Local Word Counter**.
+Then right-click panel → **Applets** → enable **Keyount**.
 
 `bash scripts/install-widgets.sh` copies it automatically on Cinnamon.
 
@@ -20,7 +20,7 @@ Then right-click panel → **Applets** → enable **Local Word Counter**.
 Disable it in **Applets**, then:
 
 ```bash
-rm -rf ~/.local/share/cinnamon/applets/local-wordcounter@chandanshakya.github.io
+rm -rf ~/.local/share/cinnamon/applets/keyount@chandanshakya.github.io
 ```
 
 For charts use `wordcount report` (HTML) — the applet is text-only.

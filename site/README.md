@@ -1,7 +1,7 @@
 # Keyount — documentation site
 
-Astro + Starlight site for the Local Word Counter project
-(repo: `ChandanShakya/local-wordcounter`). Static output, zero
+Astro + Starlight site for the Keyount project
+(repo: `ChandanShakya/keyount`). Static output, zero
 external requests (system fonts, no analytics, no CDN).
 
 ## Rename the site
@@ -26,7 +26,7 @@ Requires Node 20+ (built and tested with Node 24).
 ## Deploy on Cloudflare Pages
 
 1. Cloudflare dashboard → **Workers & Pages → Create → Pages →
-   Connect to Git** → select `ChandanShakya/local-wordcounter`.
+   Connect to Git** → select `ChandanShakya/keyount`.
 2. Build settings:
    - **Root directory:** `site`
    - **Build command:** `npm run build`

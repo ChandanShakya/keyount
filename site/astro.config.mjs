@@ -24,12 +24,12 @@ export default defineConfig({
 				{
 					icon: 'github',
 					label: 'GitHub',
-					href: 'https://github.com/ChandanShakya/local-wordcounter',
+					href: 'https://github.com/ChandanShakya/keyount',
 				},
 			],
 			editLink: {
 				baseUrl:
-					'https://github.com/ChandanShakya/local-wordcounter/edit/main/site/',
+					'https://github.com/ChandanShakya/keyount/edit/main/site/',
 			},
 			customCss: ['./src/styles/custom.css'],
 			sidebar: [

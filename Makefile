@@ -1,4 +1,4 @@
-# Local Word Counter — convenience targets. See README.md for details.
+# Keyount — convenience targets. See README.md for details.
 .PHONY: install uninstall widget test lint bench bench-quick clean help
 
 help:
@@ -25,10 +25,10 @@ test:
 	bash tests/test_wordcount.sh
 
 lint:
-	python3 -m py_compile src/local-wordcounter.py src/counter_core.py ports/wordcount.py windows/counter_win.py windows/tray.py macos/counter_mac.py macos/menubar.py benchmarks/bench.py tests/test_counter.py tests/test_edge_cases.py tests/test_integration.py tests/test_static.py tests/test_counter_core.py tests/test_keymaps.py
+	python3 -m py_compile src/keyount.py src/counter_core.py ports/wordcount.py windows/counter_win.py windows/tray.py macos/counter_mac.py macos/menubar.py benchmarks/bench.py tests/test_counter.py tests/test_edge_cases.py tests/test_integration.py tests/test_static.py tests/test_counter_core.py tests/test_keymaps.py
 	bash -n src/wordcount install.sh uninstall.sh scripts/install-widgets.sh tests/test_wordcount.sh macos/install.sh macos/uninstall.sh
-	python3 -m json.tool widgets/kde/org.chandan.localwordcounter/metadata.json > /dev/null
-	@if command -v systemd-analyze >/dev/null 2>&1; then systemd-analyze verify systemd/local-wordcounter.service 2>/dev/null || true; fi
+	python3 -m json.tool widgets/kde/org.chandan.keyount/metadata.json > /dev/null
+	@if command -v systemd-analyze >/dev/null 2>&1; then systemd-analyze verify systemd/keyount.service 2>/dev/null || true; fi
 	@echo "lint OK"
 
 bench:

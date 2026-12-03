@@ -1,22 +1,31 @@
 #!/usr/bin/env bash
-# Install Local Word Counter (macOS port): counter + CLI + LaunchAgent.
+# Install Keyount (macOS port): counter + CLI + LaunchAgent.
 # Local only — the counter itself never uses the network. Safe to re-run.
 #
 # Two ways to run this:
 #   1. From a clone:  bash macos/install.sh
 #   2. Without cloning (downloads the three Python files):
-#        curl -fsSL https://raw.githubusercontent.com/ChandanShakya/local-wordcounter/main/macos/install.sh | bash
-#      Set LWC_RAW_BASE to override the download base URL (e.g. a fork,
+#        curl -fsSL https://raw.githubusercontent.com/ChandanShakya/keyount/main/macos/install.sh | bash
+#      Set KEYOUNT_RAW_BASE to override the download base URL (e.g. a fork,
 #      or a local file:// directory for testing).
 set -euo pipefail
 
 BIN_DIR="${HOME}/.local/bin"
-DATA_DIR="${HOME}/.local/share/local-wordcounter"
+DATA_DIR="${HOME}/.local/share/keyount"
 AGENT_DIR="${HOME}/Library/LaunchAgents"
-AGENT_LABEL="com.chandan.localwordcounter"
+AGENT_LABEL="com.chandan.keyount"
 PLIST="${AGENT_DIR}/${AGENT_LABEL}.plist"
 
-echo "== Local Word Counter installer (macOS) =="
+echo "== Keyount installer (macOS) =="
+
+# Migration: unload + remove the pre-rebrand LaunchAgent if present.
+# Data/config dirs are migrated by counter_core.py on first start.
+OLD_PLIST="${AGENT_DIR}/com.chandan.localwordcounter.plist"
+if [ -f "$OLD_PLIST" ]; then
+  echo "Migrating: removing old com.chandan.localwordcounter agent..."
+  launchctl unload "$OLD_PLIST" 2>/dev/null || true
+  rm -f "$OLD_PLIST"
+fi
 
 if ! command -v python3 >/dev/null 2>&1; then
   echo "ERROR: python3 not found. Install Python 3.10+ (python.org or Homebrew)." >&2
@@ -33,7 +42,7 @@ if [ -f "$REPO_DIR/macos/counter_mac.py" ] && [ -f "$REPO_DIR/src/counter_core.p
   install -m 0644 "$REPO_DIR/src/counter_core.py" "$BIN_DIR/counter_core.py"
   install -m 0755 "$REPO_DIR/ports/wordcount.py" "$BIN_DIR/wordcount.py"
 else
-  RAW_BASE="${LWC_RAW_BASE:-https://raw.githubusercontent.com/ChandanShakya/local-wordcounter/main}"
+  RAW_BASE="${KEYOUNT_RAW_BASE:-https://raw.githubusercontent.com/ChandanShakya/keyount/main}"
   echo "Downloading source files from: $RAW_BASE"
   if command -v curl >/dev/null 2>&1; then
     DL() { curl -fsSL "$1" -o "$2"; }

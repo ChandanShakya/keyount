@@ -1,4 +1,4 @@
-# Local Word Counter
+# Keyount
 
 ![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)
 ![Platform: Linux | Windows | macOS](https://img.shields.io/badge/platform-Linux%20%7C%20Windows%20%7C%20macOS-lightgrey.svg)
@@ -6,8 +6,9 @@
 ![XFCE](https://img.shields.io/badge/XFCE-genmon-2284f2.svg)
 ![Local only](https://img.shields.io/badge/privacy-local--only-green.svg)
 
-Count how many **words and keys you type per day** — locally,
-privately, and without sending anything to the web.
+Keyount counts how many **words and keys you type per day** —
+locally, privately, and without sending anything to the web.
+A local-only word/key counter: no account, no network, no text stored.
 
 Works on **Linux** (KDE Plasma/Wayland, XFCE/X11, GNOME, Cinnamon,
 tiling WMs — Arch-based distros like CachyOS and Debian), **Windows**,
@@ -27,7 +28,7 @@ One command per platform — no clone needed. Safe to re-run.
 ### Linux (all desktops)
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/ChandanShakya/local-wordcounter/main/install.sh | bash
+curl -fsSL https://raw.githubusercontent.com/ChandanShakya/keyount/main/install.sh | bash
 ```
 
 This installs the counter + CLI to `~/.local/bin/`, enables the
@@ -48,10 +49,10 @@ What the one command sets up per desktop:
 
 | Desktop | Widget set up | Extra manual step |
 | --- | --- | --- |
-| KDE Plasma 6 | Native plasmoid registered | Right-click panel/desktop → **Add Widgets** → **Local Word Counter** |
+| KDE Plasma 6 | Native plasmoid registered | Right-click panel/desktop → **Add Widgets** → **Keyount** |
 | XFCE | Prints genmon instructions | Install `xfce4-genmon-plugin`, add **Generic Monitor** once (command `$HOME/.local/bin/wordcount genmon`, period 30s) |
 | GNOME | Shell extension copied + enabled | On Wayland, log out/in if it doesn't appear ([widgets/gnome/](widgets/gnome/)) |
-| Cinnamon | Applet copied | Enable **Local Word Counter** under panel → **Applets** ([widgets/cinnamon/](widgets/cinnamon/)) |
+| Cinnamon | Applet copied | Enable **Keyount** under panel → **Applets** ([widgets/cinnamon/](widgets/cinnamon/)) |
 | Sway / Hyprland / i3 / bspwm | Prints bar pointers | Merge the snippet for your bar: [Waybar](widgets/waybar/), [Polybar](widgets/polybar/), [i3blocks](widgets/i3blocks/) |
 | MATE / LXQt | Prints command-widget steps | [widgets/mate-lxqt/](widgets/mate-lxqt/) |
 | Conky / any panel | — | Run `wordcount panel` every 30s ([widgets/conky/](widgets/conky/)) |
@@ -64,17 +65,17 @@ In PowerShell (prerequisite: Python 3.10+ from
 [python.org](https://www.python.org), with "Add python.exe to PATH"):
 
 ```powershell
-irm https://raw.githubusercontent.com/ChandanShakya/local-wordcounter/main/windows/install.ps1 | iex
+irm https://raw.githubusercontent.com/ChandanShakya/keyount/main/windows/install.ps1 | iex
 ```
 
-Installs to `%LOCALAPPDATA%\local-wordcounter`, registers a logon
+Installs to `%LOCALAPPDATA%\keyount`, registers a logon
 scheduled task, and starts the counter. Details:
 [windows/README.md](windows/README.md).
 
 ### macOS
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/ChandanShakya/local-wordcounter/main/macos/install.sh | bash
+curl -fsSL https://raw.githubusercontent.com/ChandanShakya/keyount/main/macos/install.sh | bash
 ```
 
 Installs to `~/.local/bin` and loads a LaunchAgent. One manual
@@ -92,14 +93,14 @@ prints the exact steps. Details: [macos/README.md](macos/README.md).
 
 ```bash
 # Linux
-curl -fsSL https://raw.githubusercontent.com/ChandanShakya/local-wordcounter/main/uninstall.sh | bash
+curl -fsSL https://raw.githubusercontent.com/ChandanShakya/keyount/main/uninstall.sh | bash
 # macOS
-curl -fsSL https://raw.githubusercontent.com/ChandanShakya/local-wordcounter/main/macos/uninstall.sh | bash
+curl -fsSL https://raw.githubusercontent.com/ChandanShakya/keyount/main/macos/uninstall.sh | bash
 ```
 
 ```powershell
 # Windows (PowerShell)
-irm https://raw.githubusercontent.com/ChandanShakya/local-wordcounter/main/windows/uninstall.ps1 | iex
+irm https://raw.githubusercontent.com/ChandanShakya/keyount/main/windows/uninstall.ps1 | iex
 ```
 
 Your daily totals are kept unless you pass `--purge` (Linux/macOS:
@@ -108,8 +109,8 @@ Your daily totals are kept unless you pass `--purge` (Linux/macOS:
 ### From source (clone)
 
 ```bash
-git clone https://github.com/ChandanShakya/local-wordcounter.git
-cd local-wordcounter
+git clone https://github.com/ChandanShakya/keyount.git
+cd keyount
 bash install.sh            # Linux
 bash macos/install.sh      # macOS
 ```
@@ -144,11 +145,11 @@ XFCE screenshots welcome — see [docs/screenshots/](docs/screenshots/).
 keyboard ──► kernel evdev ──► libinput debug-events --show-keycodes
                                       │
                                       ▼
-                          src/local-wordcounter.py
+                          src/keyount.py
                           (counts only, discards the key)
                                       │
                                       ▼
-              ~/.local/share/local-wordcounter/YYYY-MM-DD.json
+              ~/.local/share/keyount/YYYY-MM-DD.json
                                       │
                     ┌─────────────────┼─────────────────┐
                     ▼                 ▼                 ▼
@@ -198,7 +199,7 @@ covers today/week/month/json/history-json/panel/pause/resume/toggle.
 
 ### Configuration
 
-Optional, at `~/.config/local-wordcounter/config.json`:
+Optional, at `~/.config/keyount/config.json`:
 
 ```json
 {"daily_goal_words": 3000, "track_mouse": true, "track_heatmap": false}
@@ -209,7 +210,7 @@ seconds, cached). The `wordcount goal` command edits it for you.
 
 ### Data format
 
-`~/.local/share/local-wordcounter/YYYY-MM-DD.json`:
+`~/.local/share/keyount/YYYY-MM-DD.json`:
 
 ```json
 {
@@ -226,13 +227,13 @@ fields default to 0).
 ## Privacy
 
 - No network code in the counter at all. Verify it yourself:
-  `grep -Ei 'socket|urllib|requests|curl|wget|http' src/local-wordcounter.py src/counter_core.py windows/counter_win.py macos/counter_mac.py ports/wordcount.py` → no matches.
+  `grep -Ei 'socket|urllib|requests|curl|wget|http' src/keyount.py src/counter_core.py windows/counter_win.py macos/counter_mac.py ports/wordcount.py` → no matches.
   (The installers download the source once, only when you run the
   one-liner install; the installed counter never touches the network.)
 - No text, key sequence, window titles, or app names are stored
 - Mouse tracking is click counts only — no position, no movement
 - The optional heatmap stores per-key press *counts* (e.g. `KEY_E: 412`), never the order or sequence, and is off by default
-- Data lives in `~/.local/share/local-wordcounter/` with `0700` dir / `0600` files — only your user can read it
+- Data lives in `~/.local/share/keyount/` with `0700` dir / `0600` files — only your user can read it
 - Pause before typing passwords: `wordcount pause` (or the widget button)
 - See [SECURITY.md](SECURITY.md) for the full threat model
 
@@ -248,7 +249,7 @@ Fast human typing is ~5–10 key events/sec, so the core has roughly
 20,000× headroom. Full methodology and numbers: [BENCHMARKS.md](BENCHMARKS.md).
 Run them on your own machine with `make bench`.
 
-Check anytime: `systemctl --user status local-wordcounter`
+Check anytime: `systemctl --user status keyount`
 
 ## Widgets
 
@@ -318,11 +319,11 @@ web servers — all against the local-only, totals-only design.
     won't have it until you log out/in. The installer detects this
     and writes an `sg input` systemd drop-in so counting works
     immediately without re-login; remove it after your next login
-    with `systemctl --user revert local-wordcounter`. (On distros
+    with `systemctl --user revert keyount`. (On distros
     whose util-linux ships `newgrp` but no `sg` symlink, e.g.
     CachyOS, the installer symlinks `~/.local/bin/sg` to `newgrp` —
     same binary, behaviour picked by name.)
-- **Service fails** — `journalctl --user -u local-wordcounter -n 50`
+- **Service fails** — `journalctl --user -u keyount -n 50`
 - **Widget shows 0 but terminal shows data** — widgets poll every
   30s; also check the widget command uses the full
   `$HOME/.local/bin/wordcount` path.
@@ -353,7 +354,7 @@ no-network-code rule — so everything runs anywhere, including CI.
 Project layout:
 
 ```text
-src/        counter_core.py (shared logic), local-wordcounter.py
+src/        counter_core.py (shared logic), keyount.py
             (Linux libinput front-end), wordcount (Linux CLI)
 ports/      wordcount.py — shared Windows/macOS CLI
 windows/    counter_win.py, install/uninstall .ps1, tray.py

@@ -1,4 +1,4 @@
-"""Tests for the word-counting logic via `local-wordcounter.py --selftest`.
+"""Tests for the word-counting logic via `keyount.py --selftest`.
 
 No keyboard, libinput, or desktop is needed: sample libinput lines are
 fed on stdin and the printed JSON totals are checked.
@@ -10,7 +10,7 @@ import unittest
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-SCRIPT = ROOT / "src" / "local-wordcounter.py"
+SCRIPT = ROOT / "src" / "keyount.py"
 
 
 def run_selftest(lines, extra_args=()):

@@ -11,7 +11,7 @@ import unittest
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-SCRIPT = ROOT / "src" / "local-wordcounter.py"
+SCRIPT = ROOT / "src" / "keyount.py"
 
 
 def press(key, code=30, t=0.0):
@@ -107,7 +107,7 @@ class TestEdgeCases(unittest.TestCase):
 
     def test_pause_file_blocks_selftest_counting(self):
         with tempfile.TemporaryDirectory() as td:
-            data_dir = Path(td) / ".local/share/local-wordcounter"
+            data_dir = Path(td) / ".local/share/keyount"
             data_dir.mkdir(parents=True)
             (data_dir / "PAUSED").touch()
             data = run_selftest([press("KEY_A", 30), press("KEY_SPACE", 57)], home=Path(td))

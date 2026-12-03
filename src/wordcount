@@ -1,12 +1,12 @@
 #!/usr/bin/env bash
-# Local-only viewer for local-wordcounter. No network, reads local files only.
+# Local-only viewer for keyount. No network, reads local files only.
 # Widget modes (panel/genmon/json/today) use only bash+grep+awk — no Python
 # startup, so polling them every 30s from KDE/XFCE costs almost nothing.
 # Heavier modes (week/month/year/all/export/info/report/heatmap/goal) use
 # Python and are run on demand only, never polled.
 set -euo pipefail
-DATA_DIR="${HOME}/.local/share/local-wordcounter"
-CONFIG_FILE="${HOME}/.config/local-wordcounter/config.json"
+DATA_DIR="${HOME}/.local/share/keyount"
+CONFIG_FILE="${HOME}/.config/keyount/config.json"
 PAUSE_FILE="${DATA_DIR}/PAUSED"
 today_file="${DATA_DIR}/$(date +%F).json"
 
@@ -201,10 +201,10 @@ if arg == "":
     print(f"daily_goal_words={cfg.get('daily_goal_words',0)} track_mouse={cfg.get('track_mouse',True)} track_heatmap={cfg.get('track_heatmap',False)}")
 elif arg == "--heatmap":
     cfg["track_heatmap"] = (val == "on")
-    save(); print(f"track_heatmap={cfg['track_heatmap']} (restart service: systemctl --user restart local-wordcounter)")
+    save(); print(f"track_heatmap={cfg['track_heatmap']} (restart service: systemctl --user restart keyount)")
 elif arg == "--mouse":
     cfg["track_mouse"] = (val == "on")
-    save(); print(f"track_mouse={cfg['track_mouse']} (restart service: systemctl --user restart local-wordcounter)")
+    save(); print(f"track_mouse={cfg['track_mouse']} (restart service: systemctl --user restart keyount)")
 else:
     try:
         cfg["daily_goal_words"] = max(0, int(arg))
@@ -241,9 +241,9 @@ today_d = rows[-1][1] if rows else {}
 hourly = today_d.get("hourly_words") or [0]*24
 heat = today_d.get("heatmap") or {}
 heat_rows = "".join(f"<tr><td>{k}</td><td>{v}</td></tr>" for k, v in sorted(heat.items(), key=lambda x: -x[1])[:20])
-html = f"""<!doctype html><html><head><meta charset="utf-8"><title>Local Word Counter report</title>
+html = f"""<!doctype html><html><head><meta charset="utf-8"><title>Keyount report</title>
 <style>body{{font-family:system-ui,sans-serif;margin:2rem;max-width:800px}} .row{{display:flex;align-items:center;gap:.5rem;margin:.2rem 0}} .lab{{width:7rem;font-size:.85rem}} .bar{{display:inline-block;height:1rem;background:#4a90d9;min-width:2px}} .val{{font-size:.85rem}} table{{border-collapse:collapse}} td{{padding:.2rem .6rem;border-bottom:1px solid #ddd}}</style></head>
-<body><h1>Local Word Counter — local report</h1>
+<body><h1>Keyount — local report</h1>
 <p>Generated locally. No data leaves this machine. Today: <b>{today_d.get('words',0)} words</b>, {today_d.get('keys',0)} keys, {today_d.get('mouse_clicks',0)} clicks, {int(today_d.get('active_seconds',0))//60} active minutes, best burst {today_d.get('best_burst_wpm',0)} WPM.</p>
 <h2>Words per day (last 14 days)</h2>{bars([d.get('words',0) for _,d in rows], [day[5:] for day,_ in rows])}
 <h2>Words per hour (today)</h2>{bars(hourly, [f"{h:02d}:00" for h in range(24)])}
@@ -267,7 +267,7 @@ PY
     else mkdir -p "$DATA_DIR"; touch "$PAUSE_FILE"; echo "Paused. Counting stopped."; fi
     ;;
   status)
-    systemctl --user status local-wordcounter.service --no-pager || true
+    systemctl --user status keyount.service --no-pager || true
     "$0" today
     ;;
   *)

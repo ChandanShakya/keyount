@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-Platform-independent counting core for Local Word Counter.
+Platform-independent counting core for Keyount.
 
 This module holds everything that does not depend on how key events
 are captured: the word-boundary state machine, active-time and
@@ -15,7 +15,7 @@ Platform front-ends translate their native events into three calls:
     counter.finish()          # on shutdown
 
 Front-ends:
-- Linux:   local-wordcounter.py (libinput debug-events)
+- Linux:   keyount.py (libinput debug-events)
 - Windows: windows/counter_win.py (WH_KEYBOARD_LL / WH_MOUSE_LL)
 - macOS:   macos/counter_mac.py (CGEventTap)
 
@@ -25,38 +25,79 @@ Privacy by design (same on every platform):
   disk; only daily totals are saved.
 - Optional per-key heatmap counts are OFF by default and store how
   often each physical key was pressed, never the sequence.
-- Data stays in ~/.local/share/local-wordcounter/YYYY-MM-DD.json
+- Data stays in ~/.local/share/keyount/YYYY-MM-DD.json
   with 0600 permissions where the OS supports POSIX modes.
 
-Config (optional): ~/.config/local-wordcounter/config.json
+Config (optional): ~/.config/keyount/config.json
   {"daily_goal_words": 3000, "track_mouse": true, "track_heatmap": false}
 
-Pause anytime:  touch ~/.local/share/local-wordcounter/PAUSED
-Resume:         rm ~/.local/share/local-wordcounter/PAUSED
+Pause anytime:  touch ~/.local/share/keyount/PAUSED
+Resume:         rm ~/.local/share/keyount/PAUSED
 (the `wordcount pause` / `wordcount resume` commands do this)
 
 Standard library only. No third-party dependencies.
 """
 import json
 import os
+import shutil
 import time
 from datetime import date, datetime
 from pathlib import Path
 
-DATA_DIR = Path.home() / ".local" / "share" / "local-wordcounter"
-CONFIG_DIR = Path.home() / ".config" / "local-wordcounter"
+DATA_DIR = Path.home() / ".local" / "share" / "keyount"
+CONFIG_DIR = Path.home() / ".config" / "keyount"
 CONFIG_FILE = CONFIG_DIR / "config.json"
 PAUSE_FILE = DATA_DIR / "PAUSED"
+
+# Pre-rebrand locations (project was "local-wordcounter" before the
+# rename to Keyount). Used only by the one-time migration below.
+LEGACY_DATA_DIR = Path.home() / ".local" / "share" / "local-wordcounter"
+LEGACY_CONFIG_DIR = Path.home() / ".config" / "local-wordcounter"
 
 
 def default_data_dir():
     # Resolved at call time (not import time) so tests/benchmarks can
     # point $HOME at a temp dir after this module was first imported.
-    return Path.home() / ".local" / "share" / "local-wordcounter"
+    return Path.home() / ".local" / "share" / "keyount"
 
 
 def default_config_file():
-    return Path.home() / ".config" / "local-wordcounter" / "config.json"
+    return Path.home() / ".config" / "keyount" / "config.json"
+
+
+def _legacy_data_dir():
+    return Path.home() / ".local" / "share" / "local-wordcounter"
+
+
+def _legacy_config_dir():
+    return Path.home() / ".config" / "local-wordcounter"
+
+
+def _migrate_dir(old, new):
+    """Move a pre-rebrand directory to its new location, once.
+
+    Only acts when the old dir exists and the new one is missing or
+    an empty directory (installers may pre-create it). If the new
+    dir already holds data, the old one is left untouched. Any
+    failure is swallowed — migration must never crash counting.
+    """
+    try:
+        if not old.is_dir():
+            return
+        if new.exists():
+            if not new.is_dir() or any(new.iterdir()):
+                return
+            new.rmdir()
+        new.parent.mkdir(parents=True, exist_ok=True)
+        shutil.move(str(old), str(new))
+    except Exception:
+        pass
+
+
+def migrate_legacy_dirs():
+    """One-time migration of pre-rebrand data/config dirs."""
+    _migrate_dir(_legacy_data_dir(), default_data_dir())
+    _migrate_dir(_legacy_config_dir(), default_config_file().parent)
 SAVE_INTERVAL = 2.0  # seconds, max one disk write per interval (tiny JSON;
 # 2s keeps widget Refresh buttons feeling instant without measurable IO)
 CHECK_INTERVAL = 5.0  # seconds, cache pause/date/config checks
@@ -113,6 +154,9 @@ class Counter:
     """
 
     def __init__(self, config=None, data_dir=None, config_file=None):
+        if data_dir is None and config_file is None:
+            # Default paths: pick up any pre-rebrand data/config dirs.
+            migrate_legacy_dirs()
         self._data_dir = Path(data_dir) if data_dir is not None else default_data_dir()
         self._config_file = Path(config_file) if config_file is not None else default_config_file()
         self._pause_file = self._data_dir / "PAUSED"

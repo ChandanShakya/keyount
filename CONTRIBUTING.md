@@ -1,6 +1,6 @@
 # Contributing
 
-Thanks for your interest in Local Word Counter.
+Thanks for your interest in Keyount.
 
 ## Hard rules (privacy first)
 
@@ -25,8 +25,8 @@ No dependencies beyond Python 3 (standard library), bash, and —
 for live testing — `libinput` plus membership in the `input` group.
 
 ```bash
-git clone https://github.com/ChandanShakya/local-wordcounter.git
-cd local-wordcounter
+git clone https://github.com/ChandanShakya/keyount.git
+cd keyount
 make test
 make lint
 ```
@@ -41,7 +41,7 @@ bash tests/test_wordcount.sh
 ```
 
 Tests do not need a keyboard or a running desktop: they feed sample
-`libinput` lines into `local-wordcounter.py --selftest` and run
+`libinput` lines into `keyount.py --selftest` and run
 `wordcount` against a temporary `$HOME`.
 
 ## Live testing
@@ -49,7 +49,7 @@ Tests do not need a keyboard or a running desktop: they feed sample
 ```bash
 bash install.sh
 wordcount today
-journalctl --user -u local-wordcounter -f
+journalctl --user -u keyount -f
 ```
 
 Please test on the desktop(s) your change touches (KDE Plasma 6
@@ -76,5 +76,5 @@ and/or XFCE) and say which in your pull request.
 
 Use the bug report template. Please include your distro, desktop
 (KDE/XFCE, Wayland/X11), `libinput --version`, and
-`journalctl --user -u local-wordcounter -n 50` output if the service
+`journalctl --user -u keyount -n 50` output if the service
 is involved. **Never paste actual typed text or passwords.**

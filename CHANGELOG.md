@@ -8,15 +8,30 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Changed
+- Renamed to **Keyount** everywhere, including internal identifiers:
+  data dir `~/.local/share/keyount`, config dir `~/.config/keyount`,
+  systemd unit `keyount.service`, Linux front-end `src/keyount.py`,
+  KDE widget `org.chandan.keyount`, GNOME/Cinnamon uuid
+  `keyount@chandanshakya.github.io`, macOS LaunchAgent
+  `com.chandan.keyount`, Windows install dir `%LOCALAPPDATA%\keyount`
+  and scheduled task `Keyount`, installer env overrides
+  `KEYOUNT_TARBALL_URL` / `KEYOUNT_RAW_BASE`. The `wordcount` CLI
+  name is unchanged. Existing installs migrate automatically:
+  `counter_core.py` moves the old data/config dirs on first start
+  (only when the new dir is missing or empty), and the installers
+  remove the old service/task/agent and old widget ids. Uninstall
+  scripts clean up both new and old identifiers and are safe to
+  re-run (fixed a spurious "Plugin is not installed" error when
+  the KDE widget was already removed)
 - One-command install without cloning, for every platform:
   `install.sh` (Linux) downloads the source tarball to a temp dir
-  when run via `curl ... | bash` (override with `LWC_TARBALL_URL`),
+  when run via `curl ... | bash` (override with `KEYOUNT_TARBALL_URL`),
   and always runs `scripts/install-widgets.sh` at the end (widget
   failure warns but does not fail the core install);
   `windows/install.ps1` downloads its three Python files when
   local copies are missing (`irm ... | iex`); `macos/install.sh`
   does the same via raw file downloads (override with
-  `LWC_RAW_BASE`). Clone-based installs behave exactly as before.
+  `KEYOUNT_RAW_BASE`). Clone-based installs behave exactly as before.
   Uninstall scripts were verified self-contained, so the same
   one-liners work for removal
 - README cleaned up: Install section first with one command per
@@ -155,6 +170,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `wordcount` CLI: `today`, `week`, `pause`, `resume`, `status`
 - systemd user service
 
-[2.1.0]: https://github.com/ChandanShakya/local-wordcounter/releases/tag/v2.1.0
-[2.0.0]: https://github.com/ChandanShakya/local-wordcounter/releases/tag/v2.0.0
-[1.0.0]: https://github.com/ChandanShakya/local-wordcounter/releases/tag/v1.0.0
+[2.1.0]: https://github.com/ChandanShakya/keyount/releases/tag/v2.1.0
+[2.0.0]: https://github.com/ChandanShakya/keyount/releases/tag/v2.0.0
+[1.0.0]: https://github.com/ChandanShakya/keyount/releases/tag/v1.0.0

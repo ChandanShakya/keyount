@@ -9,7 +9,7 @@ and does not do. (This page mirrors the repo's `SECURITY.md`.)
 
 ## What it stores
 
-Only daily totals in `~/.local/share/local-wordcounter/YYYY-MM-DD.json`:
+Only daily totals in `~/.local/share/keyount/YYYY-MM-DD.json`:
 
 ```json
 {"date": "2026-11-27", "keys": 12345, "words": 2104, "chars": 9800,
@@ -38,7 +38,7 @@ Verify it yourself:
 
 ```bash
 grep -Ei 'socket|urllib|requests|curl|wget|http' \
-  src/local-wordcounter.py src/counter_core.py \
+  src/keyount.py src/counter_core.py \
   windows/counter_win.py macos/counter_mac.py ports/wordcount.py
 # (no matches expected)
 ```

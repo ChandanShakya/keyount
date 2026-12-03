@@ -3,7 +3,7 @@ title: Development
 description: Repo layout, tests, benchmarks, and how to contribute.
 ---
 
-Keyount (repo: `local-wordcounter`) is MIT-licensed and
+Keyount is MIT-licensed and
 standard-library only. One hard rule for contributions:
 **never log the key sequence, and never add network code.**
 Counters only.
@@ -31,7 +31,7 @@ no-network-code rule — so everything runs anywhere, including CI.
 ## Repo layout
 
 ```text
-src/        counter_core.py (shared logic), local-wordcounter.py
+src/        counter_core.py (shared logic), keyount.py
             (Linux libinput front-end), wordcount (Linux CLI)
 ports/      wordcount.py — shared Windows/macOS CLI
 windows/    counter_win.py, install/uninstall .ps1, tray.py
@@ -51,11 +51,11 @@ site/       this documentation site (Astro + Starlight)
 keyboard ──► kernel evdev ──► libinput debug-events --show-keycodes
                                       │
                                       ▼
-                          src/local-wordcounter.py
+                          src/keyount.py
                           (counts only, discards the key)
                                       │
                                       ▼
-              ~/.local/share/local-wordcounter/YYYY-MM-DD.json
+              ~/.local/share/keyount/YYYY-MM-DD.json
                                       │
                     ┌─────────────────┼─────────────────┐
                     ▼                 ▼                 ▼

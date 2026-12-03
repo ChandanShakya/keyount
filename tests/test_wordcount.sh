@@ -5,9 +5,9 @@ cd "$(dirname "$0")/.."
 
 TMPHOME="$(mktemp -d)"
 trap 'rm -rf "$TMPHOME"' EXIT
-mkdir -p "$TMPHOME/.local/share/local-wordcounter"
+mkdir -p "$TMPHOME/.local/share/keyount"
 printf '{"date": "%s", "keys": 12345, "words": 2104, "chars": 9800, "backspaces": 300, "mouse_clicks": 812, "active_seconds": 5640, "hourly_words": [0,0,0,0,0,0,0,0,0,2104,0,0,0,0,0,0,0,0,0,0,0,0,0,0], "hourly_keys": [0,0,0,0,0,0,0,0,0,12345,0,0,0,0,0,0,0,0,0,0,0,0,0,0], "best_burst_wpm": 48}\n' "$(date +%F)" \
-  > "$TMPHOME/.local/share/local-wordcounter/$(date +%F).json"
+  > "$TMPHOME/.local/share/keyount/$(date +%F).json"
 
 fail() { echo "FAIL: $1" >&2; exit 1; }
 wc_run() { HOME="$TMPHOME" bash src/wordcount "$@"; }
@@ -56,13 +56,13 @@ out="$(wc_run export json)"
 out="$(wc_run heatmap)"
 [[ "$out" == *"Heatmap is off"* ]] || fail "heatmap off: $out"
 out="$(wc_run report)"
-[[ -f "$TMPHOME/.local/share/local-wordcounter/report.html" ]] || fail "report file missing: $out"
-grep -q "2104 words" "$TMPHOME/.local/share/local-wordcounter/report.html" || fail "report content"
+[[ -f "$TMPHOME/.local/share/keyount/report.html" ]] || fail "report file missing: $out"
+grep -q "2104 words" "$TMPHOME/.local/share/keyount/report.html" || fail "report content"
 
 # Corrupted day file must not crash any mode
 BADHOME="$(mktemp -d)"
-mkdir -p "$BADHOME/.local/share/local-wordcounter"
-printf 'not json {{{\n' > "$BADHOME/.local/share/local-wordcounter/$(date +%F).json"
+mkdir -p "$BADHOME/.local/share/keyount"
+printf 'not json {{{\n' > "$BADHOME/.local/share/keyount/$(date +%F).json"
 for mode in today panel genmon json week month info heatmap; do
   HOME="$BADHOME" bash src/wordcount "$mode" >/dev/null || fail "corrupted $mode exited non-zero"
 done

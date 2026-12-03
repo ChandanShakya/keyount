@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-Local Word Counter — macOS front-end.
+Keyount — macOS front-end.
 
 Captures key/mouse presses with a listen-only CGEventTap via
 ctypes (standard library only, no pyobjc) and feeds classified
@@ -10,7 +10,7 @@ counter_core.py next to this file (install.sh does that).
 Privacy by design (same as the Linux version):
 - No network code at all.
 - No text is stored. Only daily totals are saved to
-  ~/.local/share/local-wordcounter/YYYY-MM-DD.json.
+  ~/.local/share/keyount/YYYY-MM-DD.json.
 - The event tap is listen-only (kCGEventTapOptionListenOnly): it
   observes events and always passes them through unmodified.
 - Pause anytime with `wordcount.py pause` (PAUSED file).

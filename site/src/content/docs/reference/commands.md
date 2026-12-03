@@ -35,7 +35,7 @@ covers the core subset noted below.
 today/week/month/json/history-json/panel/pause/resume/toggle:
 
 ```powershell
-python "$env:LOCALAPPDATA\local-wordcounter\wordcount.py" today
+python "$env:LOCALAPPDATA\keyount\wordcount.py" today
 ```
 
 ```bash

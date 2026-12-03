@@ -53,7 +53,7 @@ macOS runs at `Nice=10` via its LaunchAgent.
 ## Check on your machine
 
 ```bash
-systemctl --user status local-wordcounter   # snapshot: memory + CPU time
+systemctl --user status keyount   # snapshot: memory + CPU time
 systemd-cgtop                               # live view
 make bench                                  # full benchmark run
 make bench-quick                            # small smoke test (also in CI)

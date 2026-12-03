@@ -5,10 +5,12 @@ front-ends share, using classified feed_key()/feed_click() calls and
 a temporary data dir — no keyboard, libinput, hooks, or event taps.
 """
 import json
+import os
 import sys
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "src"))
@@ -240,6 +242,75 @@ class TestSaveLoad(CoreTestCase):
         self.assertEqual(len(d["hourly_words"]), 24)
         self.assertEqual(len(d["hourly_keys"]), 24)
         self.assertEqual(d["words"], 0)
+
+
+class TestLegacyMigration(unittest.TestCase):
+    """Pre-rebrand dirs (local-wordcounter) migrate to keyount once."""
+
+    def setUp(self):
+        self.td = tempfile.TemporaryDirectory()
+        self.home = Path(self.td.name)
+        self.old_data = self.home / ".local/share/local-wordcounter"
+        self.new_data = self.home / ".local/share/keyount"
+        self.old_cfg = self.home / ".config/local-wordcounter"
+        self.new_cfg = self.home / ".config/keyount"
+
+    def tearDown(self):
+        self.td.cleanup()
+
+    def make_default_counter(self):
+        with mock.patch.dict(os.environ, {"HOME": str(self.home)}):
+            return Counter()
+
+    def seed_old(self, words=7):
+        from datetime import date
+        self.old_data.mkdir(parents=True)
+        day = empty_day(date.today().isoformat())
+        day["words"] = words
+        (self.old_data / f"{day['date']}.json").write_text(json.dumps(day))
+        self.old_cfg.mkdir(parents=True)
+        (self.old_cfg / "config.json").write_text(
+            json.dumps({"daily_goal_words": 1234}))
+
+    def test_migrates_data_and_config(self):
+        self.seed_old(words=7)
+        c = self.make_default_counter()
+        self.assertFalse(self.old_data.exists())
+        self.assertFalse(self.old_cfg.exists())
+        self.assertTrue(self.new_data.is_dir())
+        self.assertEqual(c.data["words"], 7)
+        self.assertEqual(c.config["daily_goal_words"], 1234)
+
+    def test_migrates_into_precreated_empty_new_dir(self):
+        self.seed_old(words=3)
+        self.new_data.mkdir(parents=True)  # installer pre-created it
+        c = self.make_default_counter()
+        self.assertFalse(self.old_data.exists())
+        self.assertEqual(c.data["words"], 3)
+
+    def test_new_dir_with_data_wins_old_untouched(self):
+        self.seed_old(words=7)
+        from datetime import date
+        self.new_data.mkdir(parents=True)
+        day = empty_day(date.today().isoformat())
+        day["words"] = 42
+        (self.new_data / f"{day['date']}.json").write_text(json.dumps(day))
+        c = self.make_default_counter()
+        self.assertTrue(self.old_data.is_dir())  # left alone
+        self.assertEqual(c.data["words"], 42)
+
+    def test_no_old_dirs_fresh_start(self):
+        c = self.make_default_counter()
+        self.assertTrue(self.new_data.is_dir())
+        self.assertEqual(c.data["words"], 0)
+
+    def test_explicit_paths_skip_migration(self):
+        self.seed_old()
+        with mock.patch.dict(os.environ, {"HOME": str(self.home)}):
+            Counter(data_dir=self.home / "explicit",
+                    config_file=self.home / "cfg.json")
+        self.assertTrue(self.old_data.is_dir())  # untouched
+        self.assertFalse(self.new_data.exists())
 
 
 if __name__ == "__main__":

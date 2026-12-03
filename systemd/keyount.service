@@ -1,0 +1,20 @@
+[Unit]
+Description=Local-only word/key counter (no network, counters only)
+After=graphical-session.target
+
+[Service]
+Type=simple
+ExecStart=/usr/bin/python3 %h/.local/bin/keyount.py
+Restart=on-failure
+RestartSec=3
+Environment=PYTHONOPTIMIZE=2
+# Resource caps: this must never be noticeable, even on a ThinkPad X220.
+Nice=10
+IOSchedulingClass=idle
+MemoryMax=32M
+CPUQuota=5%
+# No network access needed or used. The script contains no network code.
+# Data: %h/.local/share/keyount/YYYY-MM-DD.json (0600)
+
+[Install]
+WantedBy=default.target

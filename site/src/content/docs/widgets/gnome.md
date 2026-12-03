@@ -21,9 +21,9 @@ enables it automatically on GNOME. Manual install from a clone:
 
 ```bash
 mkdir -p ~/.local/share/gnome-shell/extensions
-cp -r widgets/gnome/local-wordcounter@chandanshakya.github.io \
+cp -r widgets/gnome/keyount@chandanshakya.github.io \
   ~/.local/share/gnome-shell/extensions/
-gnome-extensions enable local-wordcounter@chandanshakya.github.io
+gnome-extensions enable keyount@chandanshakya.github.io
 ```
 
 On Wayland, log out/in after copying so Shell picks it up; on
@@ -32,8 +32,8 @@ X11, `Alt+F2` → `r` → Enter restarts Shell.
 ## Remove
 
 ```bash
-gnome-extensions disable local-wordcounter@chandanshakya.github.io
-rm -rf ~/.local/share/gnome-shell/extensions/local-wordcounter@chandanshakya.github.io
+gnome-extensions disable keyount@chandanshakya.github.io
+rm -rf ~/.local/share/gnome-shell/extensions/keyount@chandanshakya.github.io
 ```
 
 The extension is text-only — for charts use `wordcount report`

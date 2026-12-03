@@ -15,9 +15,9 @@ EXPECTED_COMMANDS = ["today", "week", "month", "year", "all", "info", "export",
 
 class TestStatic(unittest.TestCase):
     def test_kde_metadata_valid_and_consistent(self):
-        meta_path = ROOT / "widgets/kde/org.chandan.localwordcounter/metadata.json"
+        meta_path = ROOT / "widgets/kde/org.chandan.keyount/metadata.json"
         meta = json.loads(meta_path.read_text())
-        self.assertEqual(meta["KPlugin"]["Id"], "org.chandan.localwordcounter")
+        self.assertEqual(meta["KPlugin"]["Id"], "org.chandan.keyount")
         self.assertEqual(meta["KPlugin"]["Id"], meta_path.parent.name)
         # Widget version tracks the CHANGELOG release (2.1 <-> 2.1.0)
         changelog = (ROOT / "CHANGELOG.md").read_text()
@@ -26,7 +26,7 @@ class TestStatic(unittest.TestCase):
         self.assertEqual(meta["KPlugin"]["Version"], f"{m.group(1)}.{m.group(2)}")
 
     def test_qml_sanity(self):
-        qml = (ROOT / "widgets/kde/org.chandan.localwordcounter/contents/ui/main.qml").read_text()
+        qml = (ROOT / "widgets/kde/org.chandan.keyount/contents/ui/main.qml").read_text()
         self.assertIn("Plasma5Support", qml)
         self.assertIn("wordcount json", qml)
         self.assertNotIn("http://", qml)
@@ -34,9 +34,9 @@ class TestStatic(unittest.TestCase):
         self.assertEqual(qml.count("{"), qml.count("}"), "unbalanced braces in QML")
 
     def test_systemd_unit_resource_caps(self):
-        unit = (ROOT / "systemd/local-wordcounter.service").read_text()
+        unit = (ROOT / "systemd/keyount.service").read_text()
         for needle in ("MemoryMax=32M", "CPUQuota=5%", "Nice=10",
-                       "Restart=on-failure", "local-wordcounter.py"):
+                       "Restart=on-failure", "keyount.py"):
             self.assertIn(needle, unit)
 
     def test_all_commands_documented_and_implemented(self):
@@ -47,7 +47,7 @@ class TestStatic(unittest.TestCase):
             self.assertIn(f"wordcount {cmd}", readme, f"{cmd} missing from README")
 
     def test_no_network_code_anywhere_in_src(self):
-        for name in ("src/local-wordcounter.py", "src/wordcount"):
+        for name in ("src/keyount.py", "src/wordcount"):
             text = (ROOT / name).read_text().lower()
             for needle in ("socket", "urllib", "requests", "curl", "wget"):
                 self.assertNotIn(needle, text, f"{needle} found in {name}")
@@ -60,7 +60,7 @@ class TestStatic(unittest.TestCase):
         for name in ("install.sh", "uninstall.sh", "scripts/install-widgets.sh", "src/wordcount"):
             first = (ROOT / name).read_text().splitlines()[0]
             self.assertTrue(first.startswith("#!"), f"{name} missing shebang")
-        for name in ("src/local-wordcounter.py", "benchmarks/bench.py",
+        for name in ("src/keyount.py", "benchmarks/bench.py",
                      "tests/test_counter.py", "tests/test_edge_cases.py",
                      "tests/test_integration.py", "tests/test_static.py"):
             compile((ROOT / name).read_text(), name, "exec")  # raises on syntax error

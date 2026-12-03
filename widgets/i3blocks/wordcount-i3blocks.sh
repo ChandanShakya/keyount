@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# i3blocks block for Local Word Counter: click toggles pause/resume,
+# i3blocks block for Keyount: click toggles pause/resume,
 # otherwise prints today's panel text.
 if [[ -n "${BLOCK_BUTTON:-}" ]]; then
   "$HOME/.local/bin/wordcount" toggle >/dev/null 2>&1

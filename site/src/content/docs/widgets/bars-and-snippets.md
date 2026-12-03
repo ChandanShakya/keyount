@@ -18,7 +18,7 @@ Add this module to `~/.config/waybar/config.jsonc` and place
     "exec": "$HOME/.local/bin/wordcount panel",
     "interval": 30,
     "tooltip": true,
-    "tooltip-format": "Local Word Counter — click to pause/resume",
+    "tooltip-format": "Keyount — click to pause/resume",
     "on-click": "$HOME/.local/bin/wordcount toggle"
 }
 ```

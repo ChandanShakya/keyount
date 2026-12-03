@@ -1,23 +1,28 @@
 #!/usr/bin/env bash
-# Remove Local Word Counter (macOS port). By default keeps your
+# Remove Keyount (macOS port). By default keeps your
 # daily totals; pass --purge to delete them too.
+# Cleans up both the current (keyount) and pre-rebrand
+# (local-wordcounter) identifiers. Safe to re-run.
 # Self-contained (only touches installed paths), so it also works
 # without a clone:
-#   curl -fsSL https://raw.githubusercontent.com/ChandanShakya/local-wordcounter/main/macos/uninstall.sh | bash
+#   curl -fsSL https://raw.githubusercontent.com/ChandanShakya/keyount/main/macos/uninstall.sh | bash
 #   (with --purge: ... | bash -s -- --purge)
 set -euo pipefail
 
 BIN_DIR="${HOME}/.local/bin"
-DATA_DIR="${HOME}/.local/share/local-wordcounter"
-AGENT_LABEL="com.chandan.localwordcounter"
-PLIST="${HOME}/Library/LaunchAgents/${AGENT_LABEL}.plist"
+DATA_DIR="${HOME}/.local/share/keyount"
+OLD_DATA_DIR="${HOME}/.local/share/local-wordcounter"
+AGENT_DIR="${HOME}/Library/LaunchAgents"
 
-launchctl unload "$PLIST" 2>/dev/null || true
-rm -f "$PLIST"
+for label in com.chandan.keyount com.chandan.localwordcounter; do
+  plist="${AGENT_DIR}/${label}.plist"
+  launchctl unload "$plist" 2>/dev/null || true
+  rm -f "$plist"
+done
 rm -f "$BIN_DIR/counter_mac.py" "$BIN_DIR/counter_core.py" "$BIN_DIR/wordcount.py"
 
 if [[ "${1:-}" == "--purge" ]]; then
-  rm -rf "$DATA_DIR"
+  rm -rf "$DATA_DIR" "$OLD_DATA_DIR"
   echo "Removed, including data in $DATA_DIR"
 else
   echo "Removed. Your totals are kept in $DATA_DIR (use --purge to delete them)."

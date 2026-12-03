@@ -10,7 +10,7 @@ installed counter never touches the network.
 ## Linux (all desktops)
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/ChandanShakya/local-wordcounter/main/install.sh | bash
+curl -fsSL https://raw.githubusercontent.com/ChandanShakya/keyount/main/install.sh | bash
 ```
 
 This installs the counter + CLI to `~/.local/bin/`, enables the
@@ -33,10 +33,10 @@ sudo usermod -aG input "$USER"   # then log out / in
 
 | Desktop | Widget set up | Extra manual step |
 | --- | --- | --- |
-| KDE Plasma 6 | Native plasmoid registered | Right-click panel/desktop → **Add Widgets** → **Local Word Counter** |
+| KDE Plasma 6 | Native plasmoid registered | Right-click panel/desktop → **Add Widgets** → **Keyount** |
 | XFCE | Prints genmon instructions | Install `xfce4-genmon-plugin`, add **Generic Monitor** once (command `$HOME/.local/bin/wordcount genmon`, period 30s) |
 | GNOME | Shell extension copied + enabled | On Wayland, log out/in if it doesn't appear |
-| Cinnamon | Applet copied | Enable **Local Word Counter** under panel → **Applets** |
+| Cinnamon | Applet copied | Enable **Keyount** under panel → **Applets** |
 | Sway / Hyprland / i3 / bspwm | Prints bar pointers | Merge the snippet for your bar — see [bars & snippets](/widgets/bars-and-snippets/) |
 | MATE / LXQt | Prints command-widget steps | See [bars & snippets](/widgets/bars-and-snippets/) |
 | Conky / any panel | — | Run `wordcount panel` every 30s |
@@ -49,11 +49,11 @@ Prerequisite: Python 3.10+ from [python.org](https://www.python.org),
 with **"Add python.exe to PATH"** ticked. Then, in PowerShell:
 
 ```powershell
-irm https://raw.githubusercontent.com/ChandanShakya/local-wordcounter/main/windows/install.ps1 | iex
+irm https://raw.githubusercontent.com/ChandanShakya/keyount/main/windows/install.ps1 | iex
 ```
 
-Installs to `%LOCALAPPDATA%\local-wordcounter`, registers a logon
-scheduled task (`LocalWordCounter`, runs as you, no admin), and
+Installs to `%LOCALAPPDATA%\keyount`, registers a logon
+scheduled task (`Keyount`, runs as you, no admin), and
 starts the counter. No pip packages needed — standard library only.
 
 :::note
@@ -66,11 +66,11 @@ by the maintainer. Reports welcome.
 ## macOS
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/ChandanShakya/local-wordcounter/main/macos/install.sh | bash
+curl -fsSL https://raw.githubusercontent.com/ChandanShakya/keyount/main/macos/install.sh | bash
 ```
 
 Installs to `~/.local/bin` and loads a LaunchAgent
-(`~/Library/LaunchAgents/com.chandan.localwordcounter.plist`,
+(`~/Library/LaunchAgents/com.chandan.keyount.plist`,
 RunAtLoad + KeepAlive, Nice 10). Requires macOS 12+ and Python
 3.10+ (python.org or Homebrew); standard library only.
 
@@ -82,7 +82,7 @@ One manual step afterwards — grant **Input Monitoring** permission:
 3. Restart the agent so it picks up the permission:
 
 ```bash
-launchctl kickstart -k gui/$(id -u)/com.chandan.localwordcounter
+launchctl kickstart -k gui/$(id -u)/com.chandan.keyount
 ```
 
 :::note
@@ -95,14 +95,14 @@ hardware by the maintainer. Reports welcome.
 
 ```bash
 # Linux
-curl -fsSL https://raw.githubusercontent.com/ChandanShakya/local-wordcounter/main/uninstall.sh | bash
+curl -fsSL https://raw.githubusercontent.com/ChandanShakya/keyount/main/uninstall.sh | bash
 # macOS
-curl -fsSL https://raw.githubusercontent.com/ChandanShakya/local-wordcounter/main/macos/uninstall.sh | bash
+curl -fsSL https://raw.githubusercontent.com/ChandanShakya/keyount/main/macos/uninstall.sh | bash
 ```
 
 ```powershell
 # Windows (PowerShell)
-irm https://raw.githubusercontent.com/ChandanShakya/local-wordcounter/main/windows/uninstall.ps1 | iex
+irm https://raw.githubusercontent.com/ChandanShakya/keyount/main/windows/uninstall.ps1 | iex
 ```
 
 Your daily totals are kept unless you pass `--purge` (Linux/macOS:
@@ -111,8 +111,8 @@ Your daily totals are kept unless you pass `--purge` (Linux/macOS:
 ## From source (clone)
 
 ```bash
-git clone https://github.com/ChandanShakya/local-wordcounter.git
-cd local-wordcounter
+git clone https://github.com/ChandanShakya/keyount.git
+cd keyount
 bash install.sh            # Linux
 bash macos/install.sh      # macOS
 ```

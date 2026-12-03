@@ -20,18 +20,18 @@ automatically on Cinnamon. Manual install from a clone:
 
 ```bash
 mkdir -p ~/.local/share/cinnamon/applets
-cp -r widgets/cinnamon/local-wordcounter@chandanshakya.github.io \
+cp -r widgets/cinnamon/keyount@chandanshakya.github.io \
   ~/.local/share/cinnamon/applets/
 ```
 
-Then right-click panel → **Applets** → enable **Local Word Counter**.
+Then right-click panel → **Applets** → enable **Keyount**.
 
 ## Remove
 
 Disable it in **Applets**, then:
 
 ```bash
-rm -rf ~/.local/share/cinnamon/applets/local-wordcounter@chandanshakya.github.io
+rm -rf ~/.local/share/cinnamon/applets/keyount@chandanshakya.github.io
 ```
 
 The applet is text-only — for charts use `wordcount report`

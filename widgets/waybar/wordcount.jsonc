@@ -1,10 +1,10 @@
-// Local Word Counter — Waybar custom module.
+// Keyount — Waybar custom module.
 // Merge into ~/.config/waybar/config.jsonc and add "custom/wordcount"
 // to modules-left / modules-center / modules-right.
 "custom/wordcount": {
     "exec": "$HOME/.local/bin/wordcount panel",
     "interval": 30,
     "tooltip": true,
-    "tooltip-format": "Local Word Counter — click to pause/resume",
+    "tooltip-format": "Keyount — click to pause/resume",
     "on-click": "$HOME/.local/bin/wordcount toggle"
 }

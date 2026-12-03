@@ -30,7 +30,7 @@ except ImportError:
           file=sys.stderr)
     raise SystemExit(1)
 
-DATA_DIR = Path.home() / ".local" / "share" / "local-wordcounter"
+DATA_DIR = Path.home() / ".local" / "share" / "keyount"
 PAUSE_FILE = DATA_DIR / "PAUSED"
 HERE = Path(__file__).resolve().parent
 WORDCOUNT = HERE / "wordcount.py"

@@ -19,7 +19,7 @@ wordcount today
 On Windows:
 
 ```powershell
-python "$env:LOCALAPPDATA\local-wordcounter\wordcount.py" today
+python "$env:LOCALAPPDATA\keyount\wordcount.py" today
 ```
 
 On macOS:
@@ -75,17 +75,17 @@ the widgets.
 One small JSON file per day — daily totals only, never text:
 
 ```text
-~/.local/share/local-wordcounter/YYYY-MM-DD.json
+~/.local/share/keyount/YYYY-MM-DD.json
 ```
 
 On Windows the same layout sits under your home directory
-(`C:\Users\<you>\.local\share\local-wordcounter\`). The directory
+(`C:\Users\<you>\.local\share\keyount\`). The directory
 is `0700` and files are `0600` on Linux/macOS — only your user can
 read them. See [Data format](/reference/data-format/) for the
 fields.
 
 Optional configuration lives at
-`~/.config/local-wordcounter/config.json`:
+`~/.config/keyount/config.json`:
 
 ```json
 {"daily_goal_words": 3000, "track_mouse": true, "track_heatmap": false}

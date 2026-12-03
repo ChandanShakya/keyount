@@ -1,0 +1,1 @@
+{"description":"Local-only words typed today. No network, reads ~/.local/share/keyount via wordcount json.","max-instances":1,"name":"Keyount","uuid":"keyount@chandanshakya.github.io"}

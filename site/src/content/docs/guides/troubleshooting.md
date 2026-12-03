@@ -30,7 +30,7 @@ added to the group after login — this session (and the service)
 won't have it until you log out/in. The installer detects this
 and writes an `sg input` systemd drop-in so counting works
 immediately without re-login; remove it after your next login
-with `systemctl --user revert local-wordcounter`.
+with `systemctl --user revert keyount`.
 
 On distros whose util-linux ships `newgrp` but no `sg` symlink
 (e.g. CachyOS), the installer symlinks `~/.local/bin/sg` to
@@ -39,7 +39,7 @@ On distros whose util-linux ships `newgrp` but no `sg` symlink
 ### Service fails
 
 ```bash
-journalctl --user -u local-wordcounter -n 50
+journalctl --user -u keyount -n 50
 ```
 
 ## Linux: widget shows 0 but terminal shows data
@@ -61,7 +61,7 @@ only counts and is short enough to audit; whitelist
 
 ## Windows: counts stay 0
 
-Is the task running? Task Scheduler → `LocalWordCounter` → Run.
+Is the task running? Task Scheduler → `Keyount` → Run.
 Also check you are not paused (`wordcount.py today` prints
 `PAUSED`).
 
@@ -79,8 +79,8 @@ Almost always the **Input Monitoring** permission — see the
 [install steps](/getting-started/install/#macos). Check the log:
 
 ```bash
-cat ~/.local/share/local-wordcounter/counter.log
-launchctl list | grep localwordcounter
+cat ~/.local/share/keyount/counter.log
+launchctl list | grep keyount
 ```
 
 Permission granted but still 0? The permission is tied to the
@@ -88,7 +88,7 @@ exact Python binary. If you switch Pythons (e.g. Homebrew
 upgrades), re-add the new binary and restart the agent:
 
 ```bash
-launchctl kickstart -k gui/$(id -u)/com.chandan.localwordcounter
+launchctl kickstart -k gui/$(id -u)/com.chandan.keyount
 ```
 
 Non-US layouts: keycodes are ANSI positions; letters/digits map

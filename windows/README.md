@@ -1,4 +1,4 @@
-# Local Word Counter — Windows port
+# Keyount — Windows port
 
 Counts words/keys per day on Windows, locally and privately.
 Same counting core, same daily JSON format, and same privacy rules
@@ -30,35 +30,35 @@ powershell -ExecutionPolicy Bypass -File windows\install.ps1
 ```
 
 This copies `counter_win.py`, `counter_core.py`, and
-`wordcount.py` to `%LOCALAPPDATA%\local-wordcounter`, registers a
-logon scheduled task (`LocalWordCounter`, runs as you, no admin),
+`wordcount.py` to `%LOCALAPPDATA%\keyount`, registers a
+logon scheduled task (`Keyount`, runs as you, no admin),
 and starts the counter.
 
 Verify (type a few words first, wait ~2s):
 
 ```powershell
-python "$env:LOCALAPPDATA\local-wordcounter\wordcount.py" today
+python "$env:LOCALAPPDATA\keyount\wordcount.py" today
 ```
 
 ## Usage
 
 ```powershell
-python "$env:LOCALAPPDATA\local-wordcounter\wordcount.py" today
-python "$env:LOCALAPPDATA\local-wordcounter\wordcount.py" week
-python "$env:LOCALAPPDATA\local-wordcounter\wordcount.py" month
-python "$env:LOCALAPPDATA\local-wordcounter\wordcount.py" pause    # before passwords
-python "$env:LOCALAPPDATA\local-wordcounter\wordcount.py" resume
-python "$env:LOCALAPPDATA\local-wordcounter\wordcount.py" toggle
+python "$env:LOCALAPPDATA\keyount\wordcount.py" today
+python "$env:LOCALAPPDATA\keyount\wordcount.py" week
+python "$env:LOCALAPPDATA\keyount\wordcount.py" month
+python "$env:LOCALAPPDATA\keyount\wordcount.py" pause    # before passwords
+python "$env:LOCALAPPDATA\keyount\wordcount.py" resume
+python "$env:LOCALAPPDATA\keyount\wordcount.py" toggle
 ```
 
-Tip: add `%LOCALAPPDATA%\local-wordcounter` to your PATH or make a
+Tip: add `%LOCALAPPDATA%\keyount` to your PATH or make a
 `wordcount.cmd` shim if you want the short name.
 
 Optional tray icon (not installed by default):
 
 ```powershell
 pip install pystray Pillow
-pythonw "$env:LOCALAPPDATA\local-wordcounter\tray.py"
+pythonw "$env:LOCALAPPDATA\keyount\tray.py"
 ```
 
 (copy `windows\tray.py` there first; it shows today's words in the
@@ -76,8 +76,8 @@ tracking is button-press counts only.
 Data (same layout as Linux, under your home directory):
 
 ```text
-C:\Users\<you>\.local\share\local-wordcounter\YYYY-MM-DD.json
-C:\Users\<you>\.config\local-wordcounter\config.json   (optional)
+C:\Users\<you>\.local\share\keyount\YYYY-MM-DD.json
+C:\Users\<you>\.config\keyount\config.json   (optional)
 ```
 
 Config keys are identical to Linux: `daily_goal_words`,
@@ -106,7 +106,7 @@ lower it in Task Scheduler if you want.
   enough to audit; whitelist `pythonw.exe` + the install folder if
   your AV quarantines it.
 - **Counts stay 0:** is the task running? Task Scheduler →
-  `LocalWordCounter` → Run. Also check you are not paused
+  `Keyount` → Run. Also check you are not paused
   (`wordcount.py today` prints `PAUSED`).
 - **pythonw vs python:** `pythonw.exe` = no console window (used
   by the task). Use `python.exe` in a terminal when debugging so

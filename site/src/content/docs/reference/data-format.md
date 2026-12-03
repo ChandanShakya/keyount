@@ -7,13 +7,13 @@ All platforms share the same layout under your home directory,
 so daily files are portable between machines:
 
 ```text
-~/.local/share/local-wordcounter/YYYY-MM-DD.json   (one per day)
-~/.config/local-wordcounter/config.json            (optional)
-~/.local/share/local-wordcounter/PAUSED            (exists while paused)
+~/.local/share/keyount/YYYY-MM-DD.json   (one per day)
+~/.config/keyount/config.json            (optional)
+~/.local/share/keyount/PAUSED            (exists while paused)
 ```
 
-On Windows: `C:\Users\<you>\.local\share\local-wordcounter\...`
-and `C:\Users\<you>\.config\local-wordcounter\config.json`.
+On Windows: `C:\Users\<you>\.local\share\keyount\...`
+and `C:\Users\<you>\.config\keyount\config.json`.
 
 On Linux/macOS the data directory is `0700` and files are `0600`
 — only your user can read them.
@@ -54,7 +54,7 @@ Old v1/v2 files without the newer fields still load fine
 
 ## Config
 
-`~/.config/local-wordcounter/config.json` (optional; the counter
+`~/.config/keyount/config.json` (optional; the counter
 reloads it automatically, and `wordcount goal` edits it for you):
 
 ```json

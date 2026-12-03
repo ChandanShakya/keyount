@@ -8,7 +8,7 @@ venv/
 # Local data — never commit your own typing stats
 *.json.tmp
 PAUSED
-local-wordcounter-data/
+keyount-data/
 report.html
 benchmarks/results*.json
 

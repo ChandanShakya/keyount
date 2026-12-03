@@ -11,7 +11,7 @@ CachyOS, KDE Plasma 6.8, Wayland).
 
 The [Linux installer](/getting-started/install/) registers it
 automatically. Then right-click your panel or desktop →
-**Add Widgets** → search **Local Word Counter**.
+**Add Widgets** → search **Keyount**.
 
 If it does not appear after install, restart Plasma:
 `kquitapp6 plasmashell && kstart plasmashell`.

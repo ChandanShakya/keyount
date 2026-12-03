@@ -13,7 +13,7 @@ and place `"custom/wordcount"` in `modules-right` (or wherever you like):
     "exec": "$HOME/.local/bin/wordcount panel",
     "interval": 30,
     "tooltip": true,
-    "tooltip-format": "Local Word Counter — click to pause/resume",
+    "tooltip-format": "Keyount — click to pause/resume",
     "on-click": "$HOME/.local/bin/wordcount toggle"
 }
 ```

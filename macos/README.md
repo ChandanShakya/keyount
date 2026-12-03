@@ -1,4 +1,4 @@
-# Local Word Counter — macOS port
+# Keyount — macOS port
 
 Counts words/keys per day on macOS, locally and privately. Same
 counting core, same daily JSON format, and same privacy rules as
@@ -29,7 +29,7 @@ bash macos/install.sh
 
 This copies `counter_mac.py`, `counter_core.py`, and
 `wordcount.py` to `~/.local/bin`, writes a LaunchAgent
-(`~/Library/LaunchAgents/com.chandan.localwordcounter.plist`,
+(`~/Library/LaunchAgents/com.chandan.keyount.plist`,
 RunAtLoad + KeepAlive, Nice 10), and loads it.
 
 ### Grant Input Monitoring permission (required, one time)
@@ -44,7 +44,7 @@ macOS withholds key events from event taps until you allow it:
 3. Restart the agent so it picks up the permission:
 
    ```bash
-   launchctl kickstart -k gui/$(id -u)/com.chandan.localwordcounter
+   launchctl kickstart -k gui/$(id -u)/com.chandan.keyount
    ```
 
 Verify (type a few words first, wait ~2s):
@@ -86,8 +86,8 @@ re-enables it. Events are always passed through unmodified.
 Data (same layout as Linux):
 
 ```text
-~/.local/share/local-wordcounter/YYYY-MM-DD.json
-~/.config/local-wordcounter/config.json   (optional)
+~/.local/share/keyount/YYYY-MM-DD.json
+~/.config/keyount/config.json   (optional)
 ```
 
 Config keys are identical to Linux: `daily_goal_words`,
@@ -111,9 +111,9 @@ typical), LaunchAgent `Nice=10`.
 
 - **Counts stay 0:** almost always the Input Monitoring
   permission (above). Check the log:
-  `cat ~/.local/share/local-wordcounter/counter.log` — a tap
+  `cat ~/.local/share/keyount/counter.log` — a tap
   failure prints instructions there. Also confirm the agent is
-  running: `launchctl list | grep localwordcounter`.
+  running: `launchctl list | grep keyount`.
 - **Permission granted but still 0:** the permission is tied to
   the exact Python binary. If you switch Pythons (e.g. Homebrew
   upgrades), re-add the new binary and `launchctl kickstart -k`.

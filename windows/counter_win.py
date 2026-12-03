@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-Local Word Counter — Windows front-end.
+Keyount — Windows front-end.
 
 Captures key/mouse presses with low-level Windows hooks
 (WH_KEYBOARD_LL / WH_MOUSE_LL) via ctypes (standard library only)
@@ -11,8 +11,8 @@ counter_core.py. Install counter_core.py next to this file
 Privacy by design (same as the Linux version):
 - No network code at all.
 - No text is stored. Only daily totals are saved to
-  ~/.local/share/local-wordcounter/YYYY-MM-DD.json
-  (on Windows: C:\\Users\\<you>\\.local\\share\\local-wordcounter\\).
+  ~/.local/share/keyount/YYYY-MM-DD.json
+  (on Windows: C:\\Users\\<you>\\.local\\share\\keyount\\).
 - The hook only observes: it always calls CallNextHookEx and never
   blocks, modifies, or swallows input.
 - Pause anytime with `wordcount.py pause` (PAUSED file).

@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-Benchmarks for Local Word Counter. No keyboard/libinput/desktop needed:
+Benchmarks for Keyount. No keyboard/libinput/desktop needed:
 synthetic libinput lines are generated deterministically and fed to the
 counter in-process, via --selftest, and (for idle CPU) via a fake
 `libinput` shim on PATH.
@@ -38,7 +38,7 @@ from datetime import date, timedelta
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-SCRIPT = ROOT / "src" / "local-wordcounter.py"
+SCRIPT = ROOT / "src" / "keyount.py"
 WORDCOUNT = ROOT / "src" / "wordcount"
 
 QUICK = "--quick" in sys.argv
@@ -80,7 +80,7 @@ def gen_lines(n, seed=42):
 
 def load_counter_module(home):
     os.environ["HOME"] = str(home)
-    spec = importlib.util.spec_from_file_location("local_wordcounter", SCRIPT)
+    spec = importlib.util.spec_from_file_location("keyount", SCRIPT)
     mod = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(mod)
     return mod
@@ -156,14 +156,14 @@ def bench_save(heatmap):
             start = time.perf_counter()
             c.save(force=True)
             times.append(time.perf_counter() - start)
-        size = (Path(td) / ".local/share/local-wordcounter" / f"{c.day}.json").stat().st_size
+        size = (Path(td) / ".local/share/keyount" / f"{c.day}.json").stat().st_size
         return {"median_ms": round(statistics.median(times) * 1000, 2), "file_bytes": size}
 
 
 def make_home_with_data(days=365):
     td = tempfile.TemporaryDirectory()
     home = Path(td.name)
-    data_dir = home / ".local/share/local-wordcounter"
+    data_dir = home / ".local/share/keyount"
     data_dir.mkdir(parents=True)
     today = date.today()
     for i in range(days):
@@ -173,7 +173,7 @@ def make_home_with_data(days=365):
              "hourly_words": [0] * 9 + [2000] + [0] * 14,
              "hourly_keys": [0] * 9 + [12000] + [0] * 14, "best_burst_wpm": 48}
         (data_dir / f"{day}.json").write_text(json.dumps(d))
-    cfg_dir = home / ".config/local-wordcounter"
+    cfg_dir = home / ".config/keyount"
     cfg_dir.mkdir(parents=True)
     (cfg_dir / "config.json").write_text(json.dumps({"daily_goal_words": 3000}))
     return td, home

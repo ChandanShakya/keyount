@@ -14,12 +14,12 @@ labels: bug
 - Desktop: KDE Plasma / XFCE (version)
 - Session: Wayland / X11
 - `libinput --version`:
-- Local Word Counter version / commit:
+- Keyount version / commit:
 
 ## Logs
 
 ```bash
-journalctl --user -u local-wordcounter -n 50
+journalctl --user -u keyount -n 50
 wordcount status
 ```
 

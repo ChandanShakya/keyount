@@ -1,4 +1,4 @@
--- Local Word Counter — Conky snippet.
+-- Keyount — Conky snippet.
 -- Merge these lines into the conky.text section of your conkyrc.
 conky.text = [[
 ${execi 30 $HOME/.local/bin/wordcount panel}

@@ -16,7 +16,7 @@ from datetime import date
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-SCRIPT = ROOT / "src" / "local-wordcounter.py"
+SCRIPT = ROOT / "src" / "keyount.py"
 
 
 def press(key, code=30, t=0.0):
@@ -40,7 +40,7 @@ class LiveRun:
     def __enter__(self):
         self.td = tempfile.TemporaryDirectory()
         self.home = Path(self.td.name)
-        self.data_dir = self.home / ".local/share/local-wordcounter"
+        self.data_dir = self.home / ".local/share/keyount"
         self.data_dir.mkdir(parents=True)
         bindir = self.home / "bin"
         bindir.mkdir()
@@ -57,7 +57,7 @@ class LiveRun:
             )
         shim.chmod(0o755)
         if self.config is not None:
-            cfg_dir = self.home / ".config/local-wordcounter"
+            cfg_dir = self.home / ".config/keyount"
             cfg_dir.mkdir(parents=True)
             (cfg_dir / "config.json").write_text(json.dumps(self.config))
         if self.paused:
@@ -138,7 +138,7 @@ class TestLiveCounter(unittest.TestCase):
     def test_live_survives_corrupted_config(self):
         lines = [press("KEY_A", 30, 0.0), press("KEY_SPACE", 57, 0.1)]
         with LiveRun(lines) as lr:
-            cfg_dir = lr.home / ".config/local-wordcounter"
+            cfg_dir = lr.home / ".config/keyount"
             cfg_dir.mkdir(parents=True)
             (cfg_dir / "config.json").write_text("{{{ broken")
             proc = lr.run()
