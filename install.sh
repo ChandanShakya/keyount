@@ -29,13 +29,40 @@ fi
 # session's actual credentials. A user added to the group after login is
 # in the database but the running session (and systemd user services)
 # won't have the group until re-login — check the session, not just the db.
+DROPIN_DIR="$UNIT_DIR/local-wordcounter.service.d"
+DROPIN_FILE="$DROPIN_DIR/sg-input.conf"
+NEED_RESTART=0
 if id -nG | grep -qw input; then
   echo "input group: OK"
+  # Session has the group natively now; drop the sg workaround if present.
+  if [ -f "$DROPIN_FILE" ]; then
+    rm -f "$DROPIN_FILE"
+    echo "Removed stale sg drop-in (session has 'input' natively now)."
+    NEED_RESTART=1
+  fi
 elif id -nG "$USER" | grep -qw input; then
   echo "WARNING: you are in the 'input' group, but this login session"
-  echo "  doesn't have it yet (added after login?). The service will get"
-  echo "  'Permission denied' on /dev/input/event* until you log out"
-  echo "  and log back in. Then: systemctl --user restart local-wordcounter"
+  echo "  doesn't have it yet (added after login?)."
+  if command -v sg >/dev/null 2>&1; then
+    # No-restart fallback: run the service via `sg input`, which applies
+    # the group immediately without a re-login. Remove after next login
+    # with: systemctl --user revert local-wordcounter
+    mkdir -p "$DROPIN_DIR"
+    cat > "$DROPIN_FILE" <<EOF
+[Service]
+ExecStart=
+ExecStart=/usr/bin/sg input -c "/usr/bin/python3 $BIN_DIR/local-wordcounter.py"
+EOF
+    echo "  Wrote sg drop-in so counting works NOW without re-login:"
+    echo "    $DROPIN_FILE"
+    echo "  After your next login you can remove it:"
+    echo "    systemctl --user revert local-wordcounter"
+    NEED_RESTART=1
+  else
+    echo "  The service will get 'Permission denied' on /dev/input/event*"
+    echo "  until you log out and log back in. Then:"
+    echo "    systemctl --user restart local-wordcounter"
+  fi
 else
   echo "WARNING: you are not in the 'input' group yet."
   echo "  Run:  sudo usermod -aG input \"$USER\""
@@ -53,6 +80,11 @@ echo "Installed: $BIN_DIR/local-wordcounter.py, $BIN_DIR/wordcount"
 # 4. Enable the user service
 systemctl --user daemon-reload
 systemctl --user enable --now local-wordcounter.service
+if [ "$NEED_RESTART" = 1 ]; then
+  # Drop-in changed (added/removed): restart so it takes effect even
+  # if the service was already running with stale credentials.
+  systemctl --user restart local-wordcounter.service
+fi
 echo "Service: enabled and started (local-wordcounter.service)"
 
 # 5. Widget for the current desktop

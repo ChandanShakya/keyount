@@ -280,6 +280,12 @@ kpackagetool6 -t Plasma/Applet -r org.chandan.localwordcounter  # KDE only
   (`groups` should list `input`), or you need a fresh login. Test
   `libinput debug-events --show-keycodes` first. If you see
   `*** (-1)`, you forgot `--show-keycodes`.
+  - If `id <user>` lists `input` but plain `id` doesn't, you were
+    added to the group after login — this session (and the service)
+    won't have it until you log out/in. The installer detects this
+    and writes an `sg input` systemd drop-in so counting works
+    immediately without re-login; remove it after your next login
+    with `systemctl --user revert local-wordcounter`.
 - **Service fails** — `journalctl --user -u local-wordcounter -n 50`
 - **Widget shows 0 but terminal shows data** — widgets poll every
   30s; also check the widget command uses the full

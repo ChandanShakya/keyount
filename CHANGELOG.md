@@ -5,6 +5,18 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Fixed
+- Installer/docs: Arch/CachyOS package for the `libinput` CLI is
+  `libinput-tools` (split package), not `libinput`
+- Installer: check session group credentials, not just the account
+  database; when the `input` group was added after login, write an
+  `sg input` systemd drop-in so counting works without re-login
+  (auto-removed on a later install once the session has the group)
+- Widget installer: no confusing "plugin is not installed" error on
+  first install
+
 ## [2.1.0] - 2026-11-27
 
 ### Added
