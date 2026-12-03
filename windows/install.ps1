@@ -26,10 +26,13 @@
        to override the .py fallback download base URL.
 #>
 $ErrorActionPreference = "Stop"
-# Without this, Windows PowerShell 5.1's Invoke-WebRequest progress
-# bar makes downloads crawl and can leave the console waiting for
-# an Enter keypress before the next step prints.
-$ProgressPreference = "SilentlyContinue"
+# Windows PowerShell 5.1's Invoke-WebRequest progress bar makes
+# downloads crawl and can leave the console waiting for an Enter
+# keypress before the next step prints — silence it there only.
+# PowerShell 7's progress bar works fine, so keep it.
+if ($PSVersionTable.PSVersion.Major -lt 7) {
+    $ProgressPreference = "SilentlyContinue"
+}
 
 $InstallDir = Join-Path $env:LOCALAPPDATA "keyount"
 $TaskName = "Keyount"
