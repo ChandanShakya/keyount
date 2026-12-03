@@ -5,6 +5,21 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.4.3] - 2026-12-03
+
+### Fixed
+- Windows autostart now uses Startup-folder shortcuts instead of
+  scheduled tasks: task registration kept failing across account
+  types (any-user triggers need admin; bare usernames and SIDs
+  fail to resolve on some Microsoft/renamed accounts). Startup
+  shortcuts need no admin and always work. Uninstaller cleans up
+  both shortcuts and legacy tasks.
+
+### Added
+- Heatmap toggle in the Windows tray menu and macOS menu bar
+  (writes `track_heatmap` to config; the counter reloads config
+  on change, so it takes effect immediately).
+
 ## [2.4.2] - 2026-12-03
 
 ### Added
