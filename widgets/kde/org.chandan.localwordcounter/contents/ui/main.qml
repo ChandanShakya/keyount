@@ -22,6 +22,8 @@ PlasmoidItem {
     property int goalWords: 0
     property string day: ""
     property bool paused: false
+    property var hourlyWords: []
+    readonly property int hourlyMax: hourlyWords.length ? Math.max.apply(null, hourlyWords.concat([1])) : 1
 
     readonly property int wpm: activeSeconds > 0 ? Math.round(words / (activeSeconds / 60)) : 0
     readonly property int goalPct: goalWords > 0 ? Math.min(100, Math.round(words * 100 / goalWords)) : 0
@@ -43,6 +45,7 @@ PlasmoidItem {
             root.clicks = d.mouse_clicks ?? 0
             root.activeSeconds = d.active_seconds ?? 0
             root.bestBurstWpm = d.best_burst_wpm ?? 0
+            root.hourlyWords = d.hourly_words ?? []
         } catch (e) {
             // No data yet today: keep zeros.
         }
@@ -145,7 +148,7 @@ PlasmoidItem {
 
     fullRepresentation: Item {
         implicitWidth: Kirigami.Units.gridUnit * 14
-        implicitHeight: Kirigami.Units.gridUnit * 10
+        implicitHeight: Kirigami.Units.gridUnit * 14
 
         ColumnLayout {
             anchors.fill: parent
@@ -167,6 +170,36 @@ PlasmoidItem {
             PC3.Label { text: "Mouse clicks: " + root.clicks.toLocaleString(Qt.locale(), "f", 0) }
             PC3.Label { text: "Active typing: " + Math.round(root.activeSeconds / 60) + " min  •  " + root.wpm + " WPM" }
             PC3.Label { text: "Best burst: " + root.bestBurstWpm + " WPM" }
+            PC3.Label {
+                text: "Words per hour"
+                font.bold: true
+            }
+            RowLayout {
+                Layout.fillWidth: true
+                Layout.preferredHeight: Kirigami.Units.gridUnit * 3
+                spacing: 1
+                Repeater {
+                    model: root.hourlyWords
+                    delegate: Rectangle {
+                        Layout.fillWidth: true
+                        Layout.alignment: Qt.AlignBottom
+                        height: Math.max(2, parent.height * modelData / root.hourlyMax)
+                        color: Kirigami.Theme.highlightColor
+                        opacity: index === new Date().getHours() ? 1.0 : 0.55
+                        PC3.ToolTip.visible: barHover.hovered
+                        PC3.ToolTip.text: String(index).padStart(2, "0") + ":00 — " + modelData + " words"
+                        HoverHandler { id: barHover }
+                    }
+                }
+            }
+            RowLayout {
+                Layout.fillWidth: true
+                PC3.Label { text: "00"; Layout.fillWidth: true; opacity: 0.7 }
+                PC3.Label { text: "06"; Layout.fillWidth: true; horizontalAlignment: Text.AlignHCenter; opacity: 0.7 }
+                PC3.Label { text: "12"; Layout.fillWidth: true; horizontalAlignment: Text.AlignHCenter; opacity: 0.7 }
+                PC3.Label { text: "18"; Layout.fillWidth: true; horizontalAlignment: Text.AlignHCenter; opacity: 0.7 }
+                PC3.Label { text: "23"; Layout.fillWidth: true; horizontalAlignment: Text.AlignRight; opacity: 0.7 }
+            }
             PC3.Label {
                 visible: root.goalWords > 0
                 text: "Goal: " + root.goalPct + "% of " + root.goalWords.toLocaleString(Qt.locale(), "f", 0) + " words"

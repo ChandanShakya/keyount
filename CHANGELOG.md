@@ -5,6 +5,13 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Added
+- KDE widget popup: words-per-hour bar chart for today (24 hourly
+  buckets from the daily JSON, current hour highlighted, hover a
+  bar for its exact count)
+
 ## [2.1.1] - 2026-12-03
 
 ### Fixed

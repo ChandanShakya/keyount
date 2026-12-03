@@ -29,7 +29,7 @@ Panel:  ⌨ 2,104 (70%)
 - **History & export** — 7-day, 30-day, 365-day and all-time totals; export CSV/JSON; a local HTML report (static file, no server)
 - **Daily goal** — set a word goal and see progress in the CLI and widgets
 - **Optional key heatmap** — per-key press counts (never the sequence), **off by default**, opt-in only
-- **KDE + XFCE widgets** — native Plasma 6 plasmoid, and XFCE genmon panel item, both with pause/resume
+- **KDE + XFCE widgets** — native Plasma 6 plasmoid (popup shows a words-per-hour chart), and XFCE genmon panel item, both with pause/resume
 - **Very light** — event-driven (0% CPU idle), one tiny disk write per 2s max while typing, systemd-capped at 32 MB RAM / 5% CPU
 - **Desktop-agnostic core** — reads kernel input via `libinput`, so Wayland vs X11 and KDE vs XFCE do not matter
 - **Pause anytime** — stop counting for passwords or private typing with one click/command
