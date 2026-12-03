@@ -69,6 +69,21 @@ function Get-FileWithProgress($Url, $OutFile) {
     [Console]::WriteLine()
 }
 
+# Autostart via Startup-folder shortcuts. Scheduled tasks proved
+# unreliable across account types (any-user triggers need admin;
+# bare usernames and even SIDs fail to resolve on some Microsoft /
+# renamed accounts). Startup shortcuts need no admin and always work.
+function New-StartupShortcut($Name, $Target, $Arguments) {
+    $startup = [Environment]::GetFolderPath("Startup")
+    $lnk = Join-Path $startup "$Name.lnk"
+    $shell = New-Object -ComObject WScript.Shell
+    $sc = $shell.CreateShortcut($lnk)
+    $sc.TargetPath = $Target
+    if ($Arguments) { $sc.Arguments = $Arguments }
+    $sc.Description = "Keyount (starts at logon)"
+    $sc.Save()
+}
+
 # Desktop shortcut "Keyount Report": regenerates report.html and
 # opens it in the browser. $CliInvoke is the wordcount command
 # line (exe path, or pythonw + script) as a single string.
@@ -88,12 +103,6 @@ function New-ReportShortcut($CliInvoke) {
 $InstallDir = Join-Path $env:LOCALAPPDATA "keyount"
 $TaskName = "Keyount"
 $TrayTaskName = "Keyount Tray"
-
-# Identify the current user by SID: bare $env:USERNAME fails on
-# Microsoft-account / renamed-account machines (Register-ScheduledTask
-# "parameter is incorrect" on UserId). The SID always resolves.
-$CurrentSid = [System.Security.Principal.WindowsIdentity]::GetCurrent().User.Value
-$Principal = New-ScheduledTaskPrincipal -UserId $CurrentSid -LogonType Interactive -RunLevel Limited
 
 Write-Host "== Keyount installer (Windows) =="
 
@@ -177,17 +186,13 @@ if ($BinaryOk) {
     }
     Write-Host "Installed standalone binaries to $InstallDir (no Python needed)."
 
-    # Logon scheduled tasks (run as you, no admin needed).
-    # Cmdlets, not schtasks: schtasks mis-parses task names with
-    # spaces and its stderr breaks under ErrorActionPreference=Stop.
-    $trigger = New-ScheduledTaskTrigger -AtLogOn -User $CurrentSid
-    $settings = New-ScheduledTaskSettingsSet -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries -ExecutionTimeLimit (New-TimeSpan -Seconds 0)
-    Register-ScheduledTask -TaskName $TaskName -Action (New-ScheduledTaskAction -Execute $CounterExe) -Trigger $trigger -Settings $settings -Principal $Principal -Force | Out-Null
-    Register-ScheduledTask -TaskName $TrayTaskName -Action (New-ScheduledTaskAction -Execute $TrayExe) -Trigger $trigger -Settings $settings -Principal $Principal -Force | Out-Null
-    Write-Host "Scheduled tasks '$TaskName' + '$TrayTaskName' created (run at logon)."
+    # Autostart at logon via Startup-folder shortcuts.
+    New-StartupShortcut $TaskName $CounterExe $null
+    New-StartupShortcut $TrayTaskName $TrayExe $null
+    Write-Host "Autostart shortcuts created (run at logon)."
 
-    Start-ScheduledTask -TaskName $TaskName
-    Start-ScheduledTask -TaskName $TrayTaskName
+    Start-Process -FilePath $CounterExe -WindowStyle Hidden
+    Start-Process -FilePath $TrayExe -WindowStyle Hidden
     Write-Host "Counter + tray started."
 
     New-ReportShortcut "& '$CliExe'"
@@ -261,10 +266,8 @@ Write-Host "Installed to $InstallDir"
 
 # 3. Logon scheduled task (runs as you, no admin needed)
 $CounterScript = Join-Path $InstallDir "counter_win.py"
-$trigger = New-ScheduledTaskTrigger -AtLogOn -User $CurrentSid
-$settings = New-ScheduledTaskSettingsSet -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries -ExecutionTimeLimit (New-TimeSpan -Seconds 0)
-Register-ScheduledTask -TaskName $TaskName -Action (New-ScheduledTaskAction -Execute $pythonwPath -Argument "`"$CounterScript`"") -Trigger $trigger -Settings $settings -Principal $Principal -Force | Out-Null
-Write-Host "Scheduled task '$TaskName' created (runs at logon)."
+New-StartupShortcut $TaskName $pythonwPath "`"$CounterScript`""
+Write-Host "Autostart shortcut '$TaskName' created (runs at logon)."
 
 # Tray task too, but only if its pip deps are importable — in
 # Python mode the tray needs pystray + Pillow. Never fail the
@@ -278,15 +281,15 @@ if (Test-Path $TrayScript) {
     } catch { $TrayReady = $false }
 }
 if ($TrayReady) {
-    Register-ScheduledTask -TaskName $TrayTaskName -Action (New-ScheduledTaskAction -Execute $pythonwPath -Argument "`"$TrayScript`"") -Trigger $trigger -Settings $settings -Principal $Principal -Force | Out-Null
-    Start-ScheduledTask -TaskName $TrayTaskName
-    Write-Host "Scheduled task '$TrayTaskName' created and started."
+    New-StartupShortcut $TrayTaskName $pythonwPath "`"$TrayScript`""
+    Start-Process -FilePath $pythonwPath -ArgumentList "`"$TrayScript`"" -WindowStyle Hidden
+    Write-Host "Autostart shortcut '$TrayTaskName' created and started."
 } else {
     Write-Host "Tray not started (needs: pip install pystray Pillow, then re-run this installer)."
 }
 
 # 4. Start the counter now
-Start-ScheduledTask -TaskName $TaskName
+Start-Process -FilePath $pythonwPath -ArgumentList "`"$CounterScript`"" -WindowStyle Hidden
 Write-Host "Counter started."
 
 New-ReportShortcut "& '$pythonwPath' '$InstallDir\wordcount.py'"

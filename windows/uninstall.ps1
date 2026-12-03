@@ -44,6 +44,13 @@ Get-CimInstance Win32_Process -Filter "Name = 'pythonw.exe'" -ErrorAction Silent
 $Shortcut = Join-Path ([Environment]::GetFolderPath("Desktop")) "Keyount Report.lnk"
 Remove-Item -Force $Shortcut -ErrorAction SilentlyContinue
 
+# Autostart shortcuts (current installs) — scheduled tasks above
+# cover older installs.
+$StartupDir = [Environment]::GetFolderPath("Startup")
+foreach ($name in @("Keyount", "Keyount Tray")) {
+    Remove-Item -Force (Join-Path $StartupDir "$name.lnk") -ErrorAction SilentlyContinue
+}
+
 foreach ($dir in $InstallDirs) {
     if (Test-Path $dir) {
         Remove-Item -Recurse -Force $dir
