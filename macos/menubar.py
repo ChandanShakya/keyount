@@ -42,6 +42,28 @@ WORDCOUNT_BIN = HERE / "wordcount"
 WORDCOUNT_PY = HERE / "wordcount.py"
 
 
+CONFIG_PATH = Path.home() / ".config" / "keyount" / "config.json"
+
+
+def heatmap_on():
+    try:
+        return bool(json.loads(CONFIG_PATH.read_text(encoding="utf-8"))
+                    .get("track_heatmap", False))
+    except Exception:
+        return False
+
+
+def set_heatmap(on):
+    cfg = {}
+    try:
+        cfg = json.loads(CONFIG_PATH.read_text(encoding="utf-8"))
+    except Exception:
+        pass
+    cfg["track_heatmap"] = bool(on)
+    CONFIG_PATH.parent.mkdir(parents=True, exist_ok=True)
+    CONFIG_PATH.write_text(json.dumps(cfg, indent=2) + "\n", encoding="utf-8")
+
+
 def today_data():
     p = DATA_DIR / f"{date.today().isoformat()}.json"
     try:
@@ -55,10 +77,12 @@ class WordCounterApp(rumps.App):
         super().__init__("⌨ 0", quit_button=None)
         self.stats_item = rumps.MenuItem("Loading…")
         self.toggle_item = rumps.MenuItem("Pause", callback=self.toggle)
+        self.heatmap_item = rumps.MenuItem("Heatmap: Off", callback=self.toggle_heatmap)
         self.menu = [
             self.stats_item,
             None,
             self.toggle_item,
+            self.heatmap_item,
             rumps.MenuItem("Refresh", callback=self.refresh),
             rumps.MenuItem("Open report", callback=self.open_report),
             rumps.MenuItem("Quit", callback=rumps.quit_application),
@@ -90,6 +114,12 @@ class WordCounterApp(rumps.App):
             f"best {int(d.get('best_burst_wpm', 0))} WPM"
         )
         self.toggle_item.title = "Resume" if paused else "Pause"
+        self.heatmap_item.title = f"Heatmap: {'On' if heatmap_on() else 'Off'}"
+
+    def toggle_heatmap(self, _sender):
+        # Counter reloads config on change — takes effect live.
+        set_heatmap(not heatmap_on())
+        self.refresh(None)
 
     def toggle(self, _sender):
         # Binary install: sibling wordcount binary. Python

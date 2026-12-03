@@ -64,6 +64,25 @@ def today_words():
     return int(today_data().get("words", 0))
 
 
+def heatmap_on():
+    try:
+        return bool(json.loads(CONFIG_PATH.read_text(encoding="utf-8"))
+                    .get("track_heatmap", False))
+    except Exception:
+        return False
+
+
+def set_heatmap(on):
+    cfg = {}
+    try:
+        cfg = json.loads(CONFIG_PATH.read_text(encoding="utf-8"))
+    except Exception:
+        pass
+    cfg["track_heatmap"] = bool(on)
+    CONFIG_PATH.parent.mkdir(parents=True, exist_ok=True)
+    CONFIG_PATH.write_text(json.dumps(cfg, indent=2) + "\n", encoding="utf-8")
+
+
 def daily_goal():
     try:
         return int(json.loads(CONFIG_PATH.read_text(encoding="utf-8"))
@@ -150,6 +169,13 @@ def main():
                 return
         os.startfile(str(report))  # noqa: S606 - local file, user clicked
 
+    def toggle_heatmap(icon, item):
+        # The counter reloads config when it changes, so this
+        # takes effect immediately — no restart needed.
+        set_heatmap(not heatmap_on())
+        icon.menu = menu()
+        icon.update_menu()
+
     def refresh_now(icon, item):
         icon.title = f"Keyount — {today_words():,} words today"
         icon.menu = menu()
@@ -179,6 +205,8 @@ def main():
                 None, enabled=False),
             pystray.Menu.SEPARATOR,
             pystray.MenuItem("Resume" if paused else "Pause", toggle),
+            pystray.MenuItem(f"Heatmap: {'On' if heatmap_on() else 'Off'}",
+                             toggle_heatmap),
             pystray.MenuItem("Refresh", refresh_now),
             # default=True: left-click on the tray icon opens the
             # report directly instead of doing nothing.
