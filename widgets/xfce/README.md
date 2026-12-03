@@ -9,7 +9,7 @@ built-in **Generic Monitor** plugin running `wordcount genmon`.
 # Debian
 sudo apt install xfce4-genmon-plugin libinput-tools
 # CachyOS / Arch
-sudo pacman -S xfce4-genmon-plugin libinput
+sudo pacman -S xfce4-genmon-plugin libinput-tools
 ```
 
 1. Right-click your panel → **Panel → Add New Items → Generic Monitor**

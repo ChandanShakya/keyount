@@ -132,7 +132,7 @@ sudo usermod -aG input "$USER"
 
 ```bash
 # CachyOS / Arch
-sudo pacman -S --needed libinput
+sudo pacman -S --needed libinput-tools
 # Debian
 sudo apt install libinput-tools
 

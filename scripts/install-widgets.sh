@@ -24,7 +24,7 @@ case "$desktop" in
     echo "XFCE uses the Generic Monitor (genmon) panel plugin."
     echo "1. Install it if needed:"
     echo "     Debian:        sudo apt install xfce4-genmon-plugin libinput-tools"
-    echo "     CachyOS/Arch:  sudo pacman -S xfce4-genmon-plugin libinput"
+    echo "     CachyOS/Arch:  sudo pacman -S xfce4-genmon-plugin libinput-tools"
     echo "2. Right-click panel -> Panel -> Add New Items -> Generic Monitor"
     echo "3. Right-click the new item -> Properties:"
     echo "     Command:  $HOME/.local/bin/wordcount genmon"

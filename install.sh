@@ -13,7 +13,7 @@ echo "== Local Word Counter installer =="
 # 1. Check libinput (we do not install packages for you)
 if ! command -v libinput >/dev/null 2>&1; then
   echo "ERROR: 'libinput' not found." >&2
-  echo "  CachyOS/Arch:  sudo pacman -S libinput" >&2
+  echo "  CachyOS/Arch:  sudo pacman -S libinput-tools" >&2
   echo "  Debian:        sudo apt install libinput-tools" >&2
   exit 1
 fi
