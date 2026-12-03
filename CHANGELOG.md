@@ -5,6 +5,32 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.4.1] - 2026-12-03
+
+### Fixed
+- Windows installer crashed on fresh machines: probing for the old
+  scheduled task with `schtasks /Query` turns into a terminating
+  error under PowerShell 7's `ErrorActionPreference=Stop`. Task
+  handling now uses the ScheduledTask cmdlets throughout, and the
+  logon trigger is scoped to the current user (an any-user trigger
+  needs admin and failed with Access denied).
+- Windows installer download on PowerShell 5.1: the built-in
+  progress bar made downloads crawl and stall until Enter. 5.1 now
+  uses a lightweight downloader with a console progress line;
+  PowerShell 7 keeps its native bar. Re-runs skip the download
+  when the binaries are already installed.
+- Windows tray "Open report" opened a console window that flashed
+  and closed (the ports CLI had no report mode). `wordcount.py`
+  now has a `report` mode (same HTML report as Linux); the tray
+  generates it hidden and opens it in the browser.
+
+### Added
+- Windows tray menu shows full stats (words/goal, keys, chars,
+  backspaces, clicks, active time, best burst) and a Refresh item;
+  macOS menu bar stats extended likewise, with Open report.
+- Windows installer creates a "Keyount Report" desktop shortcut
+  (regenerates and opens the report); uninstaller removes it.
+
 ## [2.4.0] - 2026-12-03
 
 ### Added
