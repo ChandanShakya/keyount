@@ -2,7 +2,12 @@
 # Install the panel widget for whichever desktop you are on.
 # KDE Plasma 6  -> native plasmoid via kpackagetool6
 # XFCE          -> xfce4-genmon-plugin pointed at `wordcount genmon`
+# GNOME         -> Shell extension copied + enabled
+# Cinnamon      -> applet copied (enable in Applets settings)
+# Sway/i3/etc.  -> prints Waybar/Polybar/i3blocks pointers
 # Safe to re-run. Local only, no network.
+# Every widget polls at most every 30s with a tiny bash command
+# (no Python startup on the poll path) — ~0.05% duty cycle.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
@@ -41,10 +46,44 @@ case "$desktop" in
     echo "     Label:    (leave empty)"
     echo "   Clicking the panel text toggles pause/resume."
     ;;
+  *GNOME*)
+    echo "Installing GNOME Shell extension..."
+    EXT_DIR="$HOME/.local/share/gnome-shell/extensions/local-wordcounter@chandanshakya.github.io"
+    mkdir -p "$EXT_DIR"
+    cp widgets/gnome/local-wordcounter@chandanshakya.github.io/extension.js "$EXT_DIR/"
+    cp widgets/gnome/local-wordcounter@chandanshakya.github.io/metadata.json "$EXT_DIR/"
+    if command -v gnome-extensions >/dev/null 2>&1; then
+      gnome-extensions enable local-wordcounter@chandanshakya.github.io || true
+    fi
+    echo "Done. On Wayland, log out/in if it does not appear in the top bar."
+    ;;
+  *Cinnamon*|*X-Cinnamon*)
+    echo "Installing Cinnamon applet..."
+    APPLET_DIR="$HOME/.local/share/cinnamon/applets/local-wordcounter@chandanshakya.github.io"
+    mkdir -p "$APPLET_DIR"
+    cp widgets/cinnamon/local-wordcounter@chandanshakya.github.io/applet.js "$APPLET_DIR/"
+    cp widgets/cinnamon/local-wordcounter@chandanshakya.github.io/metadata.json "$APPLET_DIR/"
+    echo "Done. Right-click panel -> Applets -> enable 'Local Word Counter'."
+    ;;
+  *sway*|*Sway*|*Hyprland*|*i3*|*bspwm*)
+    echo "Tiling WM detected. Use your bar's script module (30s interval):"
+    echo "  Waybar:   see widgets/waybar/wordcount.jsonc  (exec: wordcount panel)"
+    echo "  Polybar:  see widgets/polybar/wordcount.ini   (exec: wordcount panel)"
+    echo "  i3blocks: see widgets/i3blocks/wordcount-i3blocks.sh"
+    echo "  Click action for pause/resume: wordcount toggle"
+    ;;
+  *MATE*|*LXQt*)
+    echo "MATE/LXQt: use the panel's command widget (30s interval):"
+    echo "  Command:  $HOME/.local/bin/wordcount panel"
+    echo "  See widgets/mate-lxqt/README.md for step-by-step."
+    ;;
   *)
     echo "Desktop not recognised. Manual options:"
-    echo "  KDE:  kpackagetool6 -t Plasma/Applet -i widgets/kde/org.chandan.localwordcounter"
-    echo "  XFCE: add Generic Monitor, command: \$HOME/.local/bin/wordcount genmon, period 30s"
-    echo "  Any:  wordcount panel   (short text for any panel/conky/waybar)"
+    echo "  KDE:      kpackagetool6 -t Plasma/Applet -i widgets/kde/org.chandan.localwordcounter"
+    echo "  XFCE:     add Generic Monitor, command: \$HOME/.local/bin/wordcount genmon, period 30s"
+    echo "  GNOME:    cp -r widgets/gnome/local-wordcounter@chandanshakya.github.io ~/.local/share/gnome-shell/extensions/"
+    echo "  Cinnamon: cp -r widgets/cinnamon/local-wordcounter@chandanshakya.github.io ~/.local/share/cinnamon/applets/"
+    echo "  Waybar/Polybar/i3blocks/Conky: see widgets/<name>/ (exec: wordcount panel, 30s)"
+    echo "  Any:      wordcount panel   (short text for any panel/conky/waybar)"
     ;;
 esac

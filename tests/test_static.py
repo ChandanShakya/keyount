@@ -10,7 +10,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 EXPECTED_COMMANDS = ["today", "week", "month", "year", "all", "info", "export",
                      "report", "goal", "heatmap", "json", "history-json",
-                     "panel", "genmon", "pause", "resume", "status"]
+                     "panel", "genmon", "pause", "resume", "toggle", "status"]
 
 
 class TestStatic(unittest.TestCase):

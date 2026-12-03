@@ -29,7 +29,7 @@ Panel:  ⌨ 2,104 (70%)
 - **History & export** — 7-day, 30-day, 365-day and all-time totals; export CSV/JSON; a local HTML report (static file, no server)
 - **Daily goal** — set a word goal and see progress in the CLI and widgets
 - **Optional key heatmap** — per-key press counts (never the sequence), **off by default**, opt-in only
-- **KDE + XFCE widgets** — native Plasma 6 plasmoid (popup shows a words-per-hour chart), and XFCE genmon panel item, both with pause/resume
+- **Widgets for every Linux desktop** — native KDE Plasma 6 plasmoid (popup with stat tiles + selectable-range chart), GNOME Shell extension, Cinnamon applet, XFCE genmon item, and Waybar/Polybar/i3blocks/Conky/MATE/LXQt snippets — all with pause/resume, all polling at most every 30s with a tiny bash command (~0.05% duty cycle, no Python on the poll path)
 - **Very light** — event-driven (0% CPU idle), one tiny disk write per 2s max while typing, systemd-capped at 32 MB RAM / 5% CPU
 - **Desktop-agnostic core** — reads kernel input via `libinput`, so Wayland vs X11 and KDE vs XFCE do not matter
 - **Pause anytime** — stop counting for passwords or private typing with one click/command
@@ -101,7 +101,7 @@ Check anytime: `systemctl --user status local-wordcounter`
 - Python 3 (standard library only, no pip packages)
 - systemd (user service) — or run the script manually
 - Your user in the `input` group (to read `/dev/input/event*` without sudo)
-- Optional, for widgets: KDE Plasma 6, or XFCE with `xfce4-genmon-plugin`
+- Optional, for widgets: KDE Plasma 6, GNOME Shell 45+, Cinnamon, XFCE with `xfce4-genmon-plugin`, or any bar that runs a command (Waybar, Polybar, i3blocks, Conky, MATE, LXQt)
 
 Tested on: CachyOS (KDE Plasma 6, Wayland) and Debian (XFCE, X11).
 
@@ -168,6 +168,22 @@ your panel, and set:
 - Period: `30` seconds
 - Label: leave empty
 
+**GNOME:** the script copies the Shell extension and enables it.
+On Wayland, log out/in if it does not appear in the top bar.
+See [widgets/gnome/](widgets/gnome/).
+
+**Cinnamon:** the script copies the applet; enable **Local Word
+Counter** under panel → **Applets**. See
+[widgets/cinnamon/](widgets/cinnamon/).
+
+**Waybar / Polybar / i3blocks / Conky / MATE / LXQt:** merge the
+snippet for your bar (all run `wordcount panel` every 30s, click
+runs `wordcount toggle`): [widgets/waybar/](widgets/waybar/),
+[widgets/polybar/](widgets/polybar/),
+[widgets/i3blocks/](widgets/i3blocks/),
+[widgets/conky/](widgets/conky/),
+[widgets/mate-lxqt/](widgets/mate-lxqt/).
+
 Hover shows full day totals; click toggles pause/resume.
 
 **Any other panel / conky / waybar:** `wordcount panel`
@@ -194,6 +210,7 @@ Hover shows full day totals; click toggles pause/resume.
 | `wordcount genmon` | XFCE genmon markup (`<txt>`, `<tool>`, `<txt-click>`) |
 | `wordcount pause` | Stop counting (passwords, private typing) |
 | `wordcount resume` | Start counting again |
+| `wordcount toggle` | Pause if running, resume if paused (panel click actions) |
 | `wordcount status` | Service status + today |
 
 ### Configuration

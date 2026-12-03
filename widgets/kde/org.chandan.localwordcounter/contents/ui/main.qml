@@ -23,7 +23,6 @@ PlasmoidItem {
     property string day: ""
     property bool paused: false
     property var hourlyWords: []
-    readonly property int hourlyMax: hourlyWords.length ? Math.max.apply(null, hourlyWords.concat([1])) : 1
 
     // History chart: 0 = today (hourly), 1 = 3 days, 2 = 7 days, 3 = 30 days
     property var history: []

@@ -15,6 +15,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   7 days, 30 days (daily bars, today highlighted, hover for date +
   count), plus a "Yesterday: N words" line. New CLI mode
   `wordcount history-json` (last 31 days as JSON) feeds it
+- Widgets for all other Linux desktops: GNOME Shell extension,
+  Cinnamon applet, and Waybar/Polybar/i3blocks/Conky/MATE/LXQt
+  snippets (all poll `wordcount panel|json` every 30s, bash only).
+  New CLI mode `wordcount toggle` for panel click actions.
+  `install-widgets.sh` auto-detects GNOME/Cinnamon/tiling WMs/MATE/LXQt
 
 ### Changed
 - KDE widget popup redesigned: big count header, stat tiles

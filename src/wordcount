@@ -260,12 +260,18 @@ PY
   resume)
     rm -f "$PAUSE_FILE"; echo "Resumed."
     ;;
+  toggle)
+    # For panel click actions (waybar/polybar/i3blocks): pause if running,
+    # resume if paused.
+    if [[ -f "$PAUSE_FILE" ]]; then rm -f "$PAUSE_FILE"; echo "Resumed."
+    else mkdir -p "$DATA_DIR"; touch "$PAUSE_FILE"; echo "Paused. Counting stopped."; fi
+    ;;
   status)
     systemctl --user status local-wordcounter.service --no-pager || true
     "$0" today
     ;;
   *)
-    echo "Usage: wordcount [today|week|month|year|all|info|json|history-json|panel|genmon|export csv|json|goal [N|--heatmap on|off|--mouse on|off]|heatmap|report|pause|resume|status]" >&2
+    echo "Usage: wordcount [today|week|month|year|all|info|json|history-json|panel|genmon|export csv|json|goal [N|--heatmap on|off|--mouse on|off]|heatmap|report|pause|resume|toggle|status]" >&2
     exit 1
     ;;
 esac

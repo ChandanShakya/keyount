@@ -1,0 +1,1 @@
+{"description":"Local-only words typed today. No network, reads ~/.local/share/local-wordcounter via wordcount json.","name":"Local Word Counter","shell-version":["45","46","47","48"],"uuid":"local-wordcounter@chandanshakya.github.io","version":1}
