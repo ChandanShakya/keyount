@@ -12,9 +12,14 @@ echo "Desktop: ${desktop:-unknown}"
 case "$desktop" in
   *KDE*|*Plasma*)
     echo "Installing KDE Plasma 6 plasmoid..."
-    # -i installs, -u upgrades if already present; try upgrade first on re-run.
-    kpackagetool6 -t Plasma/Applet -u widgets/kde/org.chandan.localwordcounter 2>/dev/null \
-      || kpackagetool6 -t Plasma/Applet -i widgets/kde/org.chandan.localwordcounter
+    # -i installs, -u upgrades if already present. Pick based on whether
+    # the plasmoid dir already exists, so first install doesn't print a
+    # confusing "plugin is not installed" error from a failed upgrade try.
+    if [ -d "$HOME/.local/share/plasma/plasmoids/org.chandan.localwordcounter" ]; then
+      kpackagetool6 -t Plasma/Applet -u widgets/kde/org.chandan.localwordcounter
+    else
+      kpackagetool6 -t Plasma/Applet -i widgets/kde/org.chandan.localwordcounter
+    fi
     echo
     echo "Done. Right-click your panel or desktop -> Add Widgets ->"
     echo "search 'Local Word Counter' and add it."
