@@ -36,12 +36,9 @@ Panel:  ⌨ 2,104 (70%)
 
 ## Screenshots
 
-<!-- Add screenshots to docs/screenshots/ and reference them here, e.g.:
-![KDE panel widget](docs/screenshots/kde-panel.png)
-![XFCE panel widget](docs/screenshots/xfce-panel.png)
--->
+![KDE widget popup with words-per-hour chart](docs/screenshots/kde-popup.png)
 
-Screenshots welcome — see [docs/screenshots/](docs/screenshots/).
+XFCE screenshots welcome — see [docs/screenshots/](docs/screenshots/).
 
 ## How it works
 
@@ -192,6 +189,7 @@ Hover shows full day totals; click toggles pause/resume.
 | `wordcount goal --mouse on\|off` | Enable/disable mouse click counting |
 | `wordcount heatmap` | Show today's top keys (only if heatmap is enabled) |
 | `wordcount json` | Today's data as JSON (for scripts/widgets) |
+| `wordcount history-json` | Last 31 days as JSON array (for widget charts) |
 | `wordcount panel` | Short text: `⌨ 2,104 words (70%)` |
 | `wordcount genmon` | XFCE genmon markup (`<txt>`, `<tool>`, `<txt-click>`) |
 | `wordcount pause` | Stop counting (passwords, private typing) |

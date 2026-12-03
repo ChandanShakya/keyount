@@ -11,6 +11,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - KDE widget popup: words-per-hour bar chart for today (24 hourly
   buckets from the daily JSON, current hour highlighted, hover a
   bar for its exact count)
+- KDE widget popup: selectable chart range — Today (hourly), 3 days,
+  7 days, 30 days (daily bars, today highlighted, hover for date +
+  count), plus a "Yesterday: N words" line. New CLI mode
+  `wordcount history-json` (last 31 days as JSON) feeds it
 
 ### Changed
 - KDE widget popup redesigned: big count header, stat tiles

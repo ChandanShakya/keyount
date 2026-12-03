@@ -67,7 +67,7 @@ case "${1:-today}" in
     printf '<tool>Today %s: %s words, %s keys, %s chars, %s backspaces, %s clicks, %sm active, %s WPM%s%s — click to %s</tool>\n' "$(date +%F)" "$w" "$k" "$c" "$b" "$clicks" "$active_m" "$wpm" "$goal_txt" "$paused" "$click"
     printf '<txt-click>%s %s</txt-click>\n' "$0" "$click"
     ;;
-  week|7|month|year|all|info|heatmap)
+  week|7|month|year|all|info|heatmap|history-json)
     python3 - "$DATA_DIR" "$1" <<'PY'
 import json, sys
 from pathlib import Path
@@ -102,7 +102,15 @@ def totals(days):
     return t, active_days
 
 today = date.today()
-if mode in ("week","7"):
+if mode == "history-json":
+    # Last 31 days as JSON array (oldest first) for widget charts.
+    out = []
+    for i in range(30, -1, -1):
+        day = (today - timedelta(days=i)).isoformat()
+        d = load(day) or {}
+        out.append({"date": day, "words": int(d.get("words", 0)), "keys": int(d.get("keys", 0))})
+    print(json.dumps(out))
+elif mode in ("week","7"):
     for i in range(6, -1, -1):
         day = (today - timedelta(days=i)).isoformat()
         row(load(day), day)
@@ -257,7 +265,7 @@ PY
     "$0" today
     ;;
   *)
-    echo "Usage: wordcount [today|week|month|year|all|info|json|panel|genmon|export csv|json|goal [N|--heatmap on|off|--mouse on|off]|heatmap|report|pause|resume|status]" >&2
+    echo "Usage: wordcount [today|week|month|year|all|info|json|history-json|panel|genmon|export csv|json|goal [N|--heatmap on|off|--mouse on|off]|heatmap|report|pause|resume|status]" >&2
     exit 1
     ;;
 esac

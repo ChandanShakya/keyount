@@ -25,6 +25,28 @@ PlasmoidItem {
     property var hourlyWords: []
     readonly property int hourlyMax: hourlyWords.length ? Math.max.apply(null, hourlyWords.concat([1])) : 1
 
+    // History chart: 0 = today (hourly), 1 = 3 days, 2 = 7 days, 3 = 30 days
+    property var history: []
+    property int chartView: 0
+    readonly property var chartData: chartView === 0 ? hourlyWords
+        : history.slice(chartView === 1 ? -3 : chartView === 2 ? -7 : -30).map(function(d) { return d.words })
+    readonly property int chartMax: chartData.length ? Math.max.apply(null, chartData.concat([1])) : 1
+    readonly property int yesterdayWords: history.length >= 2 ? history[history.length - 2].words : 0
+
+    function barLabel(i) {
+        if (chartView === 0) return String(i).padStart(2, "0") + ":00 — " + chartData[i] + " words"
+        var slice = history.slice(chartView === 1 ? -3 : chartView === 2 ? -7 : -30)
+        var d = slice[i]
+        return d ? d.date + " — " + d.words + " words" : ""
+    }
+    function axisLabel(pos) {
+        // pos: 0 = first, 1 = middle, 2 = last (daily views)
+        var slice = history.slice(chartView === 1 ? -3 : chartView === 2 ? -7 : -30)
+        if (!slice.length) return ""
+        var d = pos === 0 ? slice[0] : pos === 2 ? slice[slice.length - 1] : slice[Math.floor(slice.length / 2)]
+        return d ? d.date.slice(5) : ""
+    }
+
     component StatTile: Rectangle {
         property string value: ""
         property string label: ""
@@ -53,6 +75,7 @@ PlasmoidItem {
     readonly property int goalPct: goalWords > 0 ? Math.min(100, Math.round(words * 100 / goalWords)) : 0
 
     readonly property string jsonCmd: "$HOME/.local/bin/wordcount json"
+    readonly property string historyCmd: "$HOME/.local/bin/wordcount history-json"
     readonly property string goalCmd: "cat $HOME/.config/local-wordcounter/config.json 2>/dev/null || echo '{}'"
     readonly property string pauseCmd: "$HOME/.local/bin/wordcount pause"
     readonly property string resumeCmd: "$HOME/.local/bin/wordcount resume"
@@ -115,8 +138,29 @@ PlasmoidItem {
         }
     }
 
+    // One-shot history fetch (last 31 days) for the range charts.
+    Plasma5Support.DataSource {
+        id: hist
+        engine: "executable"
+        connectedSources: []
+        onNewData: (source, data) => {
+            disconnectSource(source)
+            try {
+                root.history = JSON.parse(String(data.stdout ?? "[]"))
+            } catch (e) {
+                root.history = []
+            }
+        }
+        function exec(cmd) {
+            connectSource(cmd + " # " + Date.now())
+        }
+    }
+
     onExpandedChanged: {
-        if (expanded) manual.exec(root.jsonCmd)
+        if (expanded) {
+            manual.exec(root.jsonCmd)
+            hist.exec(root.historyCmd)
+        }
     }
 
     Plasma5Support.DataSource {
@@ -211,6 +255,13 @@ PlasmoidItem {
                 font.bold: true
             }
 
+            PC3.Label {
+                visible: root.history.length >= 2
+                text: "Yesterday: " + root.yesterdayWords.toLocaleString(Qt.locale(), "f", 0) + " words"
+                color: Kirigami.Theme.disabledTextColor
+                font.pointSize: Kirigami.Theme.smallFont.pointSize
+            }
+
             // Stat tiles
             GridLayout {
                 Layout.fillWidth: true
@@ -236,37 +287,53 @@ PlasmoidItem {
                     anchors.fill: parent
                     anchors.margins: Kirigami.Units.smallSpacing
                     spacing: Kirigami.Units.smallSpacing
-                    PC3.Label {
-                        text: "Words per hour"
-                        font.bold: true
-                        font.pointSize: Kirigami.Theme.smallFont.pointSize
+                    RowLayout {
+                        Layout.fillWidth: true
+                        PC3.Label {
+                            text: root.chartView === 0 ? "Words per hour" : "Words per day"
+                            font.bold: true
+                            font.pointSize: Kirigami.Theme.smallFont.pointSize
+                        }
+                        Item { Layout.fillWidth: true }
+                        PC3.Button { text: "Today"; checkable: true; checked: root.chartView === 0; onClicked: root.chartView = 0 }
+                        PC3.Button { text: "3d"; checkable: true; checked: root.chartView === 1; onClicked: root.chartView = 1 }
+                        PC3.Button { text: "7d"; checkable: true; checked: root.chartView === 2; onClicked: root.chartView = 2 }
+                        PC3.Button { text: "30d"; checkable: true; checked: root.chartView === 3; onClicked: root.chartView = 3 }
                     }
                     RowLayout {
                         Layout.fillWidth: true
                         Layout.fillHeight: true
                         spacing: 2
                         Repeater {
-                            model: root.hourlyWords
+                            model: root.chartData
                             delegate: Rectangle {
                                 Layout.fillWidth: true
                                 Layout.alignment: Qt.AlignBottom
-                                height: Math.max(3, parent.height * modelData / root.hourlyMax)
+                                height: Math.max(3, parent.height * modelData / root.chartMax)
                                 radius: 2
                                 color: Kirigami.Theme.highlightColor
-                                opacity: index === new Date().getHours() ? 1.0 : 0.5
+                                opacity: (root.chartView === 0 ? index === new Date().getHours() : index === root.chartData.length - 1) ? 1.0 : 0.5
                                 PC3.ToolTip.visible: barHover.hovered
-                                PC3.ToolTip.text: String(index).padStart(2, "0") + ":00 — " + modelData + " words"
+                                PC3.ToolTip.text: root.barLabel(index)
                                 HoverHandler { id: barHover }
                             }
                         }
                     }
                     RowLayout {
+                        visible: root.chartView === 0
                         Layout.fillWidth: true
                         PC3.Label { text: "00"; Layout.fillWidth: true; color: Kirigami.Theme.disabledTextColor; font.pointSize: Kirigami.Theme.smallFont.pointSize }
                         PC3.Label { text: "06"; Layout.fillWidth: true; horizontalAlignment: Text.AlignHCenter; color: Kirigami.Theme.disabledTextColor; font.pointSize: Kirigami.Theme.smallFont.pointSize }
                         PC3.Label { text: "12"; Layout.fillWidth: true; horizontalAlignment: Text.AlignHCenter; color: Kirigami.Theme.disabledTextColor; font.pointSize: Kirigami.Theme.smallFont.pointSize }
                         PC3.Label { text: "18"; Layout.fillWidth: true; horizontalAlignment: Text.AlignHCenter; color: Kirigami.Theme.disabledTextColor; font.pointSize: Kirigami.Theme.smallFont.pointSize }
                         PC3.Label { text: "23"; Layout.fillWidth: true; horizontalAlignment: Text.AlignRight; color: Kirigami.Theme.disabledTextColor; font.pointSize: Kirigami.Theme.smallFont.pointSize }
+                    }
+                    RowLayout {
+                        visible: root.chartView !== 0
+                        Layout.fillWidth: true
+                        PC3.Label { text: root.axisLabel(0); Layout.fillWidth: true; color: Kirigami.Theme.disabledTextColor; font.pointSize: Kirigami.Theme.smallFont.pointSize }
+                        PC3.Label { text: root.axisLabel(1); Layout.fillWidth: true; horizontalAlignment: Text.AlignHCenter; color: Kirigami.Theme.disabledTextColor; font.pointSize: Kirigami.Theme.smallFont.pointSize }
+                        PC3.Label { text: root.axisLabel(2); Layout.fillWidth: true; horizontalAlignment: Text.AlignRight; color: Kirigami.Theme.disabledTextColor; font.pointSize: Kirigami.Theme.smallFont.pointSize }
                     }
                 }
             }
@@ -304,7 +371,10 @@ PlasmoidItem {
                 PC3.Button {
                     text: "Refresh"
                     icon.name: "view-refresh"
-                    onClicked: manual.exec(root.jsonCmd)
+                    onClicked: {
+                        manual.exec(root.jsonCmd)
+                        hist.exec(root.historyCmd)
+                    }
                 }
             }
         }
