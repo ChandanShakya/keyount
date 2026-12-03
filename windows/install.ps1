@@ -97,13 +97,17 @@ if ($BinaryOk) {
     }
     Write-Host "Installed standalone binaries to $InstallDir (no Python needed)."
 
-    # Logon scheduled tasks (run as you, no admin needed)
-    schtasks /Create /TN $TaskName /TR "`"$CounterExe`"" /SC ONLOGON /RL LIMITED /F | Out-Null
-    schtasks /Create /TN $TrayTaskName /TR "`"$TrayExe`"" /SC ONLOGON /RL LIMITED /F | Out-Null
+    # Logon scheduled tasks (run as you, no admin needed).
+    # Cmdlets, not schtasks: schtasks mis-parses task names with
+    # spaces and its stderr breaks under ErrorActionPreference=Stop.
+    $trigger = New-ScheduledTaskTrigger -AtLogOn
+    $settings = New-ScheduledTaskSettingsSet -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries -ExecutionTimeLimit (New-TimeSpan -Seconds 0)
+    Register-ScheduledTask -TaskName $TaskName -Action (New-ScheduledTaskAction -Execute $CounterExe) -Trigger $trigger -Settings $settings -Force | Out-Null
+    Register-ScheduledTask -TaskName $TrayTaskName -Action (New-ScheduledTaskAction -Execute $TrayExe) -Trigger $trigger -Settings $settings -Force | Out-Null
     Write-Host "Scheduled tasks '$TaskName' + '$TrayTaskName' created (run at logon)."
 
-    schtasks /Run /TN $TaskName | Out-Null
-    schtasks /Run /TN $TrayTaskName | Out-Null
+    Start-ScheduledTask -TaskName $TaskName
+    Start-ScheduledTask -TaskName $TrayTaskName
     Write-Host "Counter + tray started."
 
     Write-Host ""
@@ -175,8 +179,9 @@ Write-Host "Installed to $InstallDir"
 
 # 3. Logon scheduled task (runs as you, no admin needed)
 $CounterScript = Join-Path $InstallDir "counter_win.py"
-$TaskCmd = "`"$pythonwPath`" `"$CounterScript`""
-schtasks /Create /TN $TaskName /TR $TaskCmd /SC ONLOGON /RL LIMITED /F | Out-Null
+$trigger = New-ScheduledTaskTrigger -AtLogOn
+$settings = New-ScheduledTaskSettingsSet -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries -ExecutionTimeLimit (New-TimeSpan -Seconds 0)
+Register-ScheduledTask -TaskName $TaskName -Action (New-ScheduledTaskAction -Execute $pythonwPath -Argument "`"$CounterScript`"") -Trigger $trigger -Settings $settings -Force | Out-Null
 Write-Host "Scheduled task '$TaskName' created (runs at logon)."
 
 # Tray task too, but only if its pip deps are importable — in
@@ -191,16 +196,15 @@ if (Test-Path $TrayScript) {
     } catch { $TrayReady = $false }
 }
 if ($TrayReady) {
-    $TrayCmd = "`"$pythonwPath`" `"$TrayScript`""
-    schtasks /Create /TN $TrayTaskName /TR $TrayCmd /SC ONLOGON /RL LIMITED /F | Out-Null
-    schtasks /Run /TN $TrayTaskName | Out-Null
+    Register-ScheduledTask -TaskName $TrayTaskName -Action (New-ScheduledTaskAction -Execute $pythonwPath -Argument "`"$TrayScript`"") -Trigger $trigger -Settings $settings -Force | Out-Null
+    Start-ScheduledTask -TaskName $TrayTaskName
     Write-Host "Scheduled task '$TrayTaskName' created and started."
 } else {
     Write-Host "Tray not started (needs: pip install pystray Pillow, then re-run this installer)."
 }
 
 # 4. Start the counter now
-schtasks /Run /TN $TaskName | Out-Null
+Start-ScheduledTask -TaskName $TaskName
 Write-Host "Counter started."
 
 Write-Host ""
