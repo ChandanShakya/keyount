@@ -92,11 +92,9 @@ echo "Installed: $BIN_DIR/local-wordcounter.py, $BIN_DIR/wordcount"
 # 4. Enable the user service
 systemctl --user daemon-reload
 systemctl --user enable --now local-wordcounter.service
-if [ "$NEED_RESTART" = 1 ]; then
-  # Drop-in changed (added/removed): restart so it takes effect even
-  # if the service was already running with stale credentials.
-  systemctl --user restart local-wordcounter.service
-fi
+# Always restart: picks up new code/drop-in changes on re-install
+# (enable --now alone would leave an already-running old process).
+systemctl --user restart local-wordcounter.service
 echo "Service: enabled and started (local-wordcounter.service)"
 
 # 5. Widget for the current desktop
