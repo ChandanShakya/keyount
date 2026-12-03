@@ -36,7 +36,7 @@ Panel:  ⌨ 2,104 (70%)
 
 ## Screenshots
 
-![KDE widget popup with words-per-hour chart](docs/screenshots/kde-popup.png)
+<!-- KDE popup screenshot pending: docs/screenshots/kde-popup.png -->
 
 XFCE screenshots welcome — see [docs/screenshots/](docs/screenshots/).
 
