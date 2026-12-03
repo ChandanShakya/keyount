@@ -57,7 +57,8 @@ out="$(wc_run heatmap)"
 [[ "$out" == *"Heatmap is off"* ]] || fail "heatmap off: $out"
 out="$(wc_run report)"
 [[ -f "$TMPHOME/.local/share/keyount/report.html" ]] || fail "report file missing: $out"
-grep -q "2104 words" "$TMPHOME/.local/share/keyount/report.html" || fail "report content"
+grep -q '"words":2104' "$TMPHOME/.local/share/keyount/report.html" || fail "report content (embedded data)"
+grep -q 'data-range="custom"' "$TMPHOME/.local/share/keyount/report.html" || fail "report content (range selector)"
 
 # Corrupted day file must not crash any mode
 BADHOME="$(mktemp -d)"

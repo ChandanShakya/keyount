@@ -190,7 +190,7 @@ under 2.5s, at least 5s and 3 words).
 | `wordcount all` | All-time totals |
 | `wordcount info` | Days tracked, streak, best day, data size, all-time totals |
 | `wordcount export csv` | All days as CSV (stdout; pipe to a file). `export json` also works |
-| `wordcount report` | Generate a local HTML report (last 14 days + hourly chart) and print its path |
+| `wordcount report` | Generate an interactive local HTML report (today / 3 / 7 / 30 days / all / custom range, hourly chart, daily table) and print its path |
 | `wordcount goal 3000` | Set daily word goal (`goal 0` clears, `goal` alone shows config) |
 | `wordcount goal --heatmap on\|off` | Enable/disable optional per-key heatmap counts |
 | `wordcount goal --mouse on\|off` | Enable/disable mouse click counting |

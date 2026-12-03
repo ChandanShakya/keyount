@@ -18,7 +18,7 @@ the core subset noted below.
 | `wordcount all` | All-time totals |
 | `wordcount info` | Days tracked, streak, best day, data size, all-time totals |
 | `wordcount export csv` | All days as CSV (stdout; pipe to a file). `export json` also works |
-| `wordcount report` | Generate a local HTML report (last 14 days + hourly chart) and print its path |
+| `wordcount report` | Generate an interactive local HTML report (today / 3 / 7 / 30 days / all / custom range, hourly chart, daily table) and print its path |
 | `wordcount goal 3000` | Set daily word goal (`goal 0` clears, `goal` alone shows config) |
 | `wordcount goal --heatmap on\|off` | Enable/disable optional per-key heatmap counts |
 | `wordcount goal --mouse on\|off` | Enable/disable mouse click counting |
@@ -52,8 +52,11 @@ today/week/month/json/history-json/panel/pause/resume/toggle:
   Linux. Widgets poll at most every 30s.
 - **`history-json`** feeds the KDE popup's 3/7/30-day charts; it
   runs on popup open/Refresh, never on a timer.
-- **`report`** writes a static HTML file (no server) and prints
-  its path — open it in any browser.
+- **`report`** writes a single self-contained HTML file (inline
+  CSS/JS, no server, no network) with all daily data embedded and
+  a range selector (today / 3 / 7 / 30 days / all / custom) that
+  re-renders stat cards, charts and the daily table in the
+  browser. It prints the file's path — open it in any browser.
 - **Panel lag:** the panel text polls every 30 seconds, so it can
   lag the true count by up to 30s; totals themselves are saved
   within 2s of typing.

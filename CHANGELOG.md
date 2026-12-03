@@ -5,6 +5,16 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Changed
+- `wordcount report` now generates a detailed interactive HTML
+  report (same page on Linux and the Windows/macOS ports): all
+  daily data embedded in one self-contained file, range selector
+  (today / 3 / 7 / 30 days / all / custom), stat cards, per-day
+  and per-hour charts, daily breakdown table, range-aggregated
+  heatmap, dark-mode friendly. Still local-only, no server.
+
 ## [2.4.1] - 2026-12-03
 
 ### Fixed
