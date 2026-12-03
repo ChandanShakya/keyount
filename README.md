@@ -10,18 +10,112 @@ Count how many **words and keys you type per day** — locally,
 privately, and without sending anything to the web.
 
 Works on **Linux** (KDE Plasma/Wayland, XFCE/X11, GNOME, Cinnamon,
-tiling WMs — Arch-based distros like CachyOS and Debian), and now
-also has **Windows** and **macOS** ports sharing the same counting
-core and data format. Comes with a native KDE panel widget and an
-XFCE Generic Monitor widget on Linux; see
-[windows/README.md](windows/README.md) and
-[macos/README.md](macos/README.md) for the ports.
+tiling WMs — Arch-based distros like CachyOS and Debian), **Windows**,
+and **macOS**, all sharing the same counting core and data format.
 
 ```text
 $ wordcount today
 2026-11-27  words=2104  keys=12345  chars=9800  backspaces=300  clicks=812  active=94m  wpm=22  best_burst_wpm=48  goal=3000 (70%)
 
 Panel:  ⌨ 2,104 (70%)
+```
+
+## Install
+
+One command per platform — no clone needed. Safe to re-run.
+
+### Linux (all desktops)
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/ChandanShakya/local-wordcounter/main/install.sh | bash
+```
+
+This installs the counter + CLI to `~/.local/bin/`, enables the
+systemd user service, and sets up the widget for your desktop
+(auto-detected). If you still need the `input` group, the installer
+says so and applies a no-re-login workaround (see
+[Troubleshooting](#troubleshooting)):
+
+```bash
+sudo usermod -aG input "$USER"   # then log out / in
+```
+
+Prerequisites: `libinput-tools` (Arch/CachyOS:
+`sudo pacman -S libinput-tools`; Debian: `sudo apt install libinput-tools`),
+Python 3, systemd.
+
+What the one command sets up per desktop:
+
+| Desktop | Widget set up | Extra manual step |
+| --- | --- | --- |
+| KDE Plasma 6 | Native plasmoid registered | Right-click panel/desktop → **Add Widgets** → **Local Word Counter** |
+| XFCE | Prints genmon instructions | Install `xfce4-genmon-plugin`, add **Generic Monitor** once (command `$HOME/.local/bin/wordcount genmon`, period 30s) |
+| GNOME | Shell extension copied + enabled | On Wayland, log out/in if it doesn't appear ([widgets/gnome/](widgets/gnome/)) |
+| Cinnamon | Applet copied | Enable **Local Word Counter** under panel → **Applets** ([widgets/cinnamon/](widgets/cinnamon/)) |
+| Sway / Hyprland / i3 / bspwm | Prints bar pointers | Merge the snippet for your bar: [Waybar](widgets/waybar/), [Polybar](widgets/polybar/), [i3blocks](widgets/i3blocks/) |
+| MATE / LXQt | Prints command-widget steps | [widgets/mate-lxqt/](widgets/mate-lxqt/) |
+| Conky / any panel | — | Run `wordcount panel` every 30s ([widgets/conky/](widgets/conky/)) |
+
+Tested on: CachyOS (KDE Plasma 6, Wayland) and Debian (XFCE, X11).
+
+### Windows
+
+In PowerShell (prerequisite: Python 3.10+ from
+[python.org](https://www.python.org), with "Add python.exe to PATH"):
+
+```powershell
+irm https://raw.githubusercontent.com/ChandanShakya/local-wordcounter/main/windows/install.ps1 | iex
+```
+
+Installs to `%LOCALAPPDATA%\local-wordcounter`, registers a logon
+scheduled task, and starts the counter. Details:
+[windows/README.md](windows/README.md).
+
+### macOS
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/ChandanShakya/local-wordcounter/main/macos/install.sh | bash
+```
+
+Installs to `~/.local/bin` and loads a LaunchAgent. One manual
+step afterwards: grant **Input Monitoring** permission (System
+Settings → Privacy & Security → Input Monitoring) — the installer
+prints the exact steps. Details: [macos/README.md](macos/README.md).
+
+> The Windows/macOS ports are new: the shared counting core and
+> key-classification tables are covered by the test suite, but the
+> platform hook layers (Windows hooks / macOS event tap) still
+> need real-device testing. The Linux version remains the
+> battle-tested one.
+
+### Uninstall
+
+```bash
+# Linux
+curl -fsSL https://raw.githubusercontent.com/ChandanShakya/local-wordcounter/main/uninstall.sh | bash
+# macOS
+curl -fsSL https://raw.githubusercontent.com/ChandanShakya/local-wordcounter/main/macos/uninstall.sh | bash
+```
+
+```powershell
+# Windows (PowerShell)
+irm https://raw.githubusercontent.com/ChandanShakya/local-wordcounter/main/windows/uninstall.ps1 | iex
+```
+
+Your daily totals are kept unless you pass `--purge` (Linux/macOS:
+`... | bash -s -- --purge`; Windows: run from a clone with `-Purge`).
+
+### From source (clone)
+
+```bash
+git clone https://github.com/ChandanShakya/local-wordcounter.git
+cd local-wordcounter
+bash install.sh            # Linux
+bash macos/install.sh      # macOS
+```
+
+```powershell
+powershell -ExecutionPolicy Bypass -File windows\install.ps1   # Windows
 ```
 
 ## Features
@@ -74,161 +168,7 @@ gaps are idle). Average WPM is words ÷ active minutes. Best burst
 WPM is your fastest sustained burst of continuous typing (gaps
 under 2.5s, at least 5s and 3 words).
 
-## Privacy
-
-- No network code at all. Verify it yourself:
-  `grep -Ei 'socket|urllib|requests|curl|wget|http' src/local-wordcounter.py src/counter_core.py windows/counter_win.py macos/counter_mac.py ports/wordcount.py` → no matches
-- No text, key sequence, window titles, or app names are stored
-- Mouse tracking is click counts only — no position, no movement
-- The optional heatmap stores per-key press *counts* (e.g. `KEY_E: 412`), never the order or sequence, and is off by default
-- Data lives in `~/.local/share/local-wordcounter/` with `0700` dir / `0600` files — only your user can read it
-- Pause before typing passwords: `wordcount pause` (or the widget button)
-- See [SECURITY.md](SECURITY.md) for the full threat model
-
-## Resource use
-
-| Component | Cost (measured, see [BENCHMARKS.md](BENCHMARKS.md)) |
-| --- | --- |
-| Core counter | **0.0% CPU idle** (blocks on key events), 13 MB RSS, ~230,000 events/s throughput (~4 µs/event), 1 tiny write / 2s max while typing |
-| systemd caps | `MemoryMax=32M`, `CPUQuota=5%`, `Nice=10`, idle IO scheduling |
-| KDE / XFCE widget | one tiny bash command every 30s (6–16 ms), no Python startup |
-
-Fast human typing is ~5–10 key events/sec, so the core has roughly
-20,000× headroom. Full methodology and numbers: [BENCHMARKS.md](BENCHMARKS.md).
-Run them on your own machine with `make bench`.
-
-Check anytime: `systemctl --user status local-wordcounter`
-
-## Requirements
-
-**Linux:**
-
-- `libinput` (`libinput debug-events --show-keycodes` must work)
-- Python 3 (standard library only, no pip packages)
-- systemd (user service) — or run the script manually
-- Your user in the `input` group (to read `/dev/input/event*` without sudo)
-- Optional, for widgets: KDE Plasma 6, GNOME Shell 45+, Cinnamon, XFCE with `xfce4-genmon-plugin`, or any bar that runs a command (Waybar, Polybar, i3blocks, Conky, MATE, LXQt)
-
-Tested on: CachyOS (KDE Plasma 6, Wayland) and Debian (XFCE, X11).
-
-**Windows:** Windows 10/11 + Python 3.10+ (python.org). See
-[windows/README.md](windows/README.md).
-
-**macOS:** macOS 12+ + Python 3.10+, plus the Input Monitoring
-permission. See [macos/README.md](macos/README.md).
-
-> The Windows/macOS ports are new: the shared counting core and
-> key-classification tables are covered by the test suite, but the
-> platform hook layers (Windows hooks / macOS event tap) still
-> need real-device testing. The Linux version remains the
-> battle-tested one.
-
-## Installation
-
-### Quick install (recommended)
-
-```bash
-git clone https://github.com/ChandanShakya/local-wordcounter.git
-cd local-wordcounter
-bash install.sh
-```
-
-`install.sh` checks for `libinput`, installs the counter + CLI to
-`~/.local/bin/`, installs and enables the systemd user service, and
-installs the widget for your desktop (KDE or XFCE). It is safe to
-re-run. It will tell you if you still need the `input` group step:
-
-```bash
-sudo usermod -aG input "$USER"
-# then log out and log back in
-```
-
-### Manual install
-
-```bash
-# CachyOS / Arch
-sudo pacman -S --needed libinput-tools
-# Debian
-sudo apt install libinput-tools
-
-sudo usermod -aG input "$USER"   # then log out / in
-
-# sanity check — type a few keys, Ctrl+C to stop
-libinput debug-events --show-keycodes
-# expect lines like:  event5  KEYBOARD_KEY  +1.817s  KEY_A (30) pressed
-
-mkdir -p ~/.local/bin ~/.local/share/local-wordcounter ~/.config/systemd/user
-cp src/local-wordcounter.py src/counter_core.py src/wordcount ~/.local/bin/
-chmod +x ~/.local/bin/local-wordcounter.py ~/.local/bin/wordcount
-cp systemd/local-wordcounter.service ~/.config/systemd/user/
-systemctl --user daemon-reload
-systemctl --user enable --now local-wordcounter.service
-
-wordcount today
-```
-
-### Windows / macOS install
-
-```powershell
-# Windows (PowerShell, from the repo root)
-powershell -ExecutionPolicy Bypass -File windows\install.ps1
-```
-
-```bash
-# macOS (from the repo root)
-bash macos/install.sh
-```
-
-Both install the counter + the shared Python CLI
-(`ports/wordcount.py`: today/week/month/json/history-json/panel/
-pause/resume/toggle) and arrange autostart (logon scheduled task
-on Windows, LaunchAgent on macOS). Full walkthroughs, including
-the macOS Input Monitoring permission, are in
-[windows/README.md](windows/README.md) and
-[macos/README.md](macos/README.md). Optional tray/menu-bar
-companions (`windows/tray.py`, `macos/menubar.py`) are not
-installed by default.
-
-### Widget setup
-
-```bash
-bash scripts/install-widgets.sh
-```
-
-**KDE Plasma 6:** the script registers the plasmoid with
-`kpackagetool6`. Then right-click your panel or desktop →
-**Add Widgets** → search **Local Word Counter**. Panel shows
-`⌨ 2,104`; click for details (WPM, active time, clicks, goal
-progress) and Pause/Resume. If it does not
-appear: `kquitapp6 plasmashell && kstart plasmashell`
-
-**XFCE:** install `xfce4-genmon-plugin`, add **Generic Monitor** to
-your panel, and set:
-- Command: `/home/YOU/.local/bin/wordcount genmon`
-- Period: `30` seconds
-- Label: leave empty
-
-**GNOME:** the script copies the Shell extension and enables it.
-On Wayland, log out/in if it does not appear in the top bar.
-See [widgets/gnome/](widgets/gnome/).
-
-**Cinnamon:** the script copies the applet; enable **Local Word
-Counter** under panel → **Applets**. See
-[widgets/cinnamon/](widgets/cinnamon/).
-
-**Waybar / Polybar / i3blocks / Conky / MATE / LXQt:** merge the
-snippet for your bar (all run `wordcount panel` every 30s, click
-runs `wordcount toggle`): [widgets/waybar/](widgets/waybar/),
-[widgets/polybar/](widgets/polybar/),
-[widgets/i3blocks/](widgets/i3blocks/),
-[widgets/conky/](widgets/conky/),
-[widgets/mate-lxqt/](widgets/mate-lxqt/).
-
-Hover shows full day totals; click toggles pause/resume.
-
-**Any other panel / conky / waybar:** `wordcount panel`
-
-## Usage
+## Commands
 
 | Command | What it does |
 | --- | --- |
@@ -252,6 +192,9 @@ Hover shows full day totals; click toggles pause/resume.
 | `wordcount resume` | Start counting again |
 | `wordcount toggle` | Pause if running, resume if paused (panel click actions) |
 | `wordcount status` | Service status + today |
+
+On Windows/macOS the shared Python CLI (`ports/wordcount.py`)
+covers today/week/month/json/history-json/panel/pause/resume/toggle.
 
 ### Configuration
 
@@ -279,6 +222,52 @@ seconds, cached). The `wordcount goal` command edits it for you.
 
 Old v1/v2 files without the new fields still load fine (missing
 fields default to 0).
+
+## Privacy
+
+- No network code in the counter at all. Verify it yourself:
+  `grep -Ei 'socket|urllib|requests|curl|wget|http' src/local-wordcounter.py src/counter_core.py windows/counter_win.py macos/counter_mac.py ports/wordcount.py` → no matches.
+  (The installers download the source once, only when you run the
+  one-liner install; the installed counter never touches the network.)
+- No text, key sequence, window titles, or app names are stored
+- Mouse tracking is click counts only — no position, no movement
+- The optional heatmap stores per-key press *counts* (e.g. `KEY_E: 412`), never the order or sequence, and is off by default
+- Data lives in `~/.local/share/local-wordcounter/` with `0700` dir / `0600` files — only your user can read it
+- Pause before typing passwords: `wordcount pause` (or the widget button)
+- See [SECURITY.md](SECURITY.md) for the full threat model
+
+## Resource use
+
+| Component | Cost (measured, see [BENCHMARKS.md](BENCHMARKS.md)) |
+| --- | --- |
+| Core counter | **0.0% CPU idle** (blocks on key events), 13 MB RSS, ~230,000 events/s throughput (~4 µs/event), 1 tiny write / 2s max while typing |
+| systemd caps | `MemoryMax=32M`, `CPUQuota=5%`, `Nice=10`, idle IO scheduling |
+| KDE / XFCE widget | one tiny bash command every 30s (6–16 ms), no Python startup |
+
+Fast human typing is ~5–10 key events/sec, so the core has roughly
+20,000× headroom. Full methodology and numbers: [BENCHMARKS.md](BENCHMARKS.md).
+Run them on your own machine with `make bench`.
+
+Check anytime: `systemctl --user status local-wordcounter`
+
+## Widgets
+
+All widgets poll at most every 30s with a tiny bash command and
+support pause/resume. `scripts/install-widgets.sh` (run automatically
+by the Linux installer) detects your desktop and sets up the right
+one:
+
+- **KDE Plasma 6** — native plasmoid, popup with stat tiles +
+  selectable-range chart: [widgets/kde/](widgets/kde/)
+- **XFCE** — genmon panel item: [widgets/xfce/](widgets/xfce/)
+- **GNOME** — Shell extension: [widgets/gnome/](widgets/gnome/)
+- **Cinnamon** — applet: [widgets/cinnamon/](widgets/cinnamon/)
+- **Waybar / Polybar / i3blocks / Conky / MATE / LXQt** — snippets:
+  [widgets/waybar/](widgets/waybar/), [widgets/polybar/](widgets/polybar/),
+  [widgets/i3blocks/](widgets/i3blocks/), [widgets/conky/](widgets/conky/),
+  [widgets/mate-lxqt/](widgets/mate-lxqt/)
+- **Windows / macOS** — optional tray / menu-bar companions
+  (`windows/tray.py`, `macos/menubar.py`), not installed by default
 
 ## Similar projects
 
@@ -317,25 +306,13 @@ web servers — all against the local-only, totals-only design.
 - All keyboards are counted together (built-in + external)
 - Active time/WPM are estimates from input gaps, not a stopwatch
 
-## Uninstall
-
-```bash
-bash uninstall.sh
-# or manually:
-systemctl --user disable --now local-wordcounter.service
-rm ~/.config/systemd/user/local-wordcounter.service
-rm ~/.local/bin/local-wordcounter.py ~/.local/bin/wordcount
-rm -rf ~/.local/share/local-wordcounter
-systemctl --user daemon-reload
-kpackagetool6 -t Plasma/Applet -r org.chandan.localwordcounter  # KDE only
-```
-
 ## Troubleshooting
 
 - **Counts stay 0** — you are probably not in the `input` group yet
   (`groups` should list `input`), or you need a fresh login. Test
   `libinput debug-events --show-keycodes` first. If you see
-  `*** (-1)`, you forgot `--show-keycodes`.
+  `*** (-1)`, you forgot `--show-keycodes`. Note the Arch/CachyOS
+  package for the `libinput` CLI is `libinput-tools`, not `libinput`.
   - If `id <user>` lists `input` but plain `id` doesn't, you were
     added to the group after login — this session (and the service)
     won't have it until you log out/in. The installer detects this
@@ -350,6 +327,8 @@ kpackagetool6 -t Plasma/Applet -r org.chandan.localwordcounter  # KDE only
   30s; also check the widget command uses the full
   `$HOME/.local/bin/wordcount` path.
 - **External keyboard** — libinput sees all keyboards, no config needed.
+- **macOS counts stay 0** — grant Input Monitoring permission (see
+  [macos/README.md](macos/README.md)).
 
 ## Development
 
@@ -370,6 +349,22 @@ key-classification tables directly, checks `wordcount` output
 against a temporary `$HOME`, and statically verifies packaging
 metadata, the systemd caps, docs/CLI consistency, and the
 no-network-code rule — so everything runs anywhere, including CI.
+
+Project layout:
+
+```text
+src/        counter_core.py (shared logic), local-wordcounter.py
+            (Linux libinput front-end), wordcount (Linux CLI)
+ports/      wordcount.py — shared Windows/macOS CLI
+windows/    counter_win.py, install/uninstall .ps1, tray.py
+macos/      counter_mac.py, install/uninstall .sh, menubar.py
+widgets/    KDE plasmoid, GNOME extension, Cinnamon applet,
+            XFCE/Waybar/Polybar/i3blocks/Conky/MATE/LXQt snippets
+scripts/    install-widgets.sh (desktop auto-detect)
+systemd/    user service unit
+tests/      unittest + shell tests
+benchmarks/ bench.py
+```
 
 ## Contributing
 

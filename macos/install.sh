@@ -1,8 +1,14 @@
 #!/usr/bin/env bash
 # Install Local Word Counter (macOS port): counter + CLI + LaunchAgent.
-# Local only, no network. Safe to re-run.
+# Local only — the counter itself never uses the network. Safe to re-run.
+#
+# Two ways to run this:
+#   1. From a clone:  bash macos/install.sh
+#   2. Without cloning (downloads the three Python files):
+#        curl -fsSL https://raw.githubusercontent.com/ChandanShakya/local-wordcounter/main/macos/install.sh | bash
+#      Set LWC_RAW_BASE to override the download base URL (e.g. a fork,
+#      or a local file:// directory for testing).
 set -euo pipefail
-cd "$(dirname "$0")/.."
 
 BIN_DIR="${HOME}/.local/bin"
 DATA_DIR="${HOME}/.local/share/local-wordcounter"
@@ -19,10 +25,37 @@ fi
 PYTHON3="$(command -v python3)"
 echo "python3: $PYTHON3"
 
+# --- Bootstrap: local files if present, else download them ---
+REPO_DIR="$(cd "$(dirname "$0")/.." 2>/dev/null && pwd || echo ".")"
 mkdir -p "$BIN_DIR" "$DATA_DIR" "$AGENT_DIR"
-install -m 0755 macos/counter_mac.py "$BIN_DIR/counter_mac.py"
-install -m 0644 src/counter_core.py "$BIN_DIR/counter_core.py"
-install -m 0755 ports/wordcount.py "$BIN_DIR/wordcount.py"
+if [ -f "$REPO_DIR/macos/counter_mac.py" ] && [ -f "$REPO_DIR/src/counter_core.py" ] && [ -f "$REPO_DIR/ports/wordcount.py" ]; then
+  install -m 0755 "$REPO_DIR/macos/counter_mac.py" "$BIN_DIR/counter_mac.py"
+  install -m 0644 "$REPO_DIR/src/counter_core.py" "$BIN_DIR/counter_core.py"
+  install -m 0755 "$REPO_DIR/ports/wordcount.py" "$BIN_DIR/wordcount.py"
+else
+  RAW_BASE="${LWC_RAW_BASE:-https://raw.githubusercontent.com/ChandanShakya/local-wordcounter/main}"
+  echo "Downloading source files from: $RAW_BASE"
+  if command -v curl >/dev/null 2>&1; then
+    DL() { curl -fsSL "$1" -o "$2"; }
+  elif command -v wget >/dev/null 2>&1; then
+    DL() { wget -qO "$2" "$1"; }
+  else
+    echo "ERROR: need curl or wget to download the source." >&2
+    echo "  Install one, or clone the repo and run bash macos/install.sh from it." >&2
+    exit 1
+  fi
+  DL "$RAW_BASE/macos/counter_mac.py" "$BIN_DIR/counter_mac.py"
+  DL "$RAW_BASE/src/counter_core.py" "$BIN_DIR/counter_core.py"
+  DL "$RAW_BASE/ports/wordcount.py" "$BIN_DIR/wordcount.py"
+  for f in counter_mac.py counter_core.py wordcount.py; do
+    if [ ! -s "$BIN_DIR/$f" ]; then
+      echo "ERROR: download failed ($f is missing or empty)." >&2
+      exit 1
+    fi
+  done
+  chmod 0755 "$BIN_DIR/counter_mac.py" "$BIN_DIR/wordcount.py"
+  chmod 0644 "$BIN_DIR/counter_core.py"
+fi
 echo "Installed: $BIN_DIR/counter_mac.py, $BIN_DIR/counter_core.py, $BIN_DIR/wordcount.py"
 
 cat > "$PLIST" <<EOF

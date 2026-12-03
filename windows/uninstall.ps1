@@ -5,7 +5,11 @@
   Stops and deletes the logon scheduled task and removes the
   installed scripts. Your daily totals are kept unless you pass
   -Purge.
-  Run from the repo root:  powershell -ExecutionPolicy Bypass -File windows\uninstall.ps1 [-Purge]
+  From a clone:  powershell -ExecutionPolicy Bypass -File windows\uninstall.ps1 [-Purge]
+  Without cloning, in PowerShell:
+    irm https://raw.githubusercontent.com/ChandanShakya/local-wordcounter/main/windows/uninstall.ps1 | iex
+  (add -Purge via: & ([scriptblock]::Create((irm .../uninstall.ps1))) -Purge)
+  This script only touches installed paths — no repo files needed.
 #>
 param([switch]$Purge)
 

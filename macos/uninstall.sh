@@ -1,6 +1,10 @@
 #!/usr/bin/env bash
 # Remove Local Word Counter (macOS port). By default keeps your
 # daily totals; pass --purge to delete them too.
+# Self-contained (only touches installed paths), so it also works
+# without a clone:
+#   curl -fsSL https://raw.githubusercontent.com/ChandanShakya/local-wordcounter/main/macos/uninstall.sh | bash
+#   (with --purge: ... | bash -s -- --purge)
 set -euo pipefail
 
 BIN_DIR="${HOME}/.local/bin"

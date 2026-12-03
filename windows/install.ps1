@@ -2,15 +2,21 @@
 .SYNOPSIS
   Install Local Word Counter (Windows port).
 .DESCRIPTION
-  Copies counter_win.py + counter_core.py + wordcount.py to
+  Installs counter_win.py + counter_core.py + wordcount.py to
   %LOCALAPPDATA%\local-wordcounter, registers a logon scheduled task
   running the counter with pythonw (no console window), and starts
-  it now. Local only, no network. Safe to re-run.
-  Run from the repo root:  powershell -ExecutionPolicy Bypass -File windows\install.ps1
+  it now. Local only — the counter itself never uses the network.
+  Safe to re-run.
+
+  Two ways to run this:
+    1. From a clone (repo root):
+         powershell -ExecutionPolicy Bypass -File windows\install.ps1
+    2. Without cloning (downloads the three Python files), in PowerShell:
+         irm https://raw.githubusercontent.com/ChandanShakya/local-wordcounter/main/windows/install.ps1 | iex
+       Set $env:LWC_RAW_BASE to override the download base URL (e.g. a fork).
 #>
 $ErrorActionPreference = "Stop"
 
-$RepoRoot = Split-Path -Parent $PSScriptRoot
 $InstallDir = Join-Path $env:LOCALAPPDATA "local-wordcounter"
 $TaskName = "LocalWordCounter"
 
@@ -26,11 +32,47 @@ if (-not $pythonw) {
 $pythonwPath = $pythonw.Source
 Write-Host "pythonw: $pythonwPath"
 
-# 2. Copy files
+# 2. Install files: copy from the repo if present, else download them
 New-Item -ItemType Directory -Force -Path $InstallDir | Out-Null
-Copy-Item (Join-Path $RepoRoot "windows\counter_win.py") $InstallDir -Force
-Copy-Item (Join-Path $RepoRoot "src\counter_core.py") $InstallDir -Force
-Copy-Item (Join-Path $RepoRoot "ports\wordcount.py") $InstallDir -Force
+
+# $PSScriptRoot is empty when piped through `irm ... | iex`.
+$LocalCounter = $null
+$LocalCore = $null
+$LocalCli = $null
+if ($PSScriptRoot) {
+    $RepoRoot = Split-Path -Parent $PSScriptRoot
+    $LocalCounter = Join-Path $RepoRoot "windows\counter_win.py"
+    $LocalCore = Join-Path $RepoRoot "src\counter_core.py"
+    $LocalCli = Join-Path $RepoRoot "ports\wordcount.py"
+}
+
+if ($LocalCounter -and (Test-Path $LocalCounter) -and (Test-Path $LocalCore) -and (Test-Path $LocalCli)) {
+    Copy-Item $LocalCounter $InstallDir -Force
+    Copy-Item $LocalCore $InstallDir -Force
+    Copy-Item $LocalCli $InstallDir -Force
+} else {
+    $RawBase = if ($env:LWC_RAW_BASE) { $env:LWC_RAW_BASE } else { "https://raw.githubusercontent.com/ChandanShakya/local-wordcounter/main" }
+    Write-Host "Downloading source files from: $RawBase"
+    $Downloads = @(
+        @{ Url = "$RawBase/windows/counter_win.py"; Dest = (Join-Path $InstallDir "counter_win.py") },
+        @{ Url = "$RawBase/src/counter_core.py";    Dest = (Join-Path $InstallDir "counter_core.py") },
+        @{ Url = "$RawBase/ports/wordcount.py";     Dest = (Join-Path $InstallDir "wordcount.py") }
+    )
+    foreach ($d in $Downloads) {
+        try {
+            Invoke-WebRequest -Uri $d.Url -OutFile $d.Dest -UseBasicParsing
+        } catch {
+            Write-Host "ERROR: download failed: $($d.Url)" -ForegroundColor Red
+            Write-Host "       $($_.Exception.Message)"
+            Write-Host "       Check your connection, or clone the repo and run windows\install.ps1 from it."
+            exit 1
+        }
+        if (-not (Test-Path $d.Dest) -or (Get-Item $d.Dest).Length -eq 0) {
+            Write-Host "ERROR: download produced an empty file: $($d.Dest)" -ForegroundColor Red
+            exit 1
+        }
+    }
+}
 Write-Host "Installed to $InstallDir"
 
 # 3. Logon scheduled task (runs as you, no admin needed)

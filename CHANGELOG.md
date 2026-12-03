@@ -5,6 +5,23 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Changed
+- One-command install without cloning, for every platform:
+  `install.sh` (Linux) downloads the source tarball to a temp dir
+  when run via `curl ... | bash` (override with `LWC_TARBALL_URL`),
+  and always runs `scripts/install-widgets.sh` at the end (widget
+  failure warns but does not fail the core install);
+  `windows/install.ps1` downloads its three Python files when
+  local copies are missing (`irm ... | iex`); `macos/install.sh`
+  does the same via raw file downloads (override with
+  `LWC_RAW_BASE`). Clone-based installs behave exactly as before.
+  Uninstall scripts were verified self-contained, so the same
+  one-liners work for removal
+- README cleaned up: Install section first with one command per
+  platform/DE, per-desktop setup table, condensed troubleshooting
+
 ## [2.3.0] - 2026-12-03
 
 ### Added

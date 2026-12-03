@@ -1,8 +1,47 @@
 #!/usr/bin/env bash
 # Install Local Word Counter: core + CLI + systemd user service + widget.
-# Local only, no network. Safe to re-run (idempotent).
+# Local only — the counter itself never uses the network. Safe to re-run
+# (idempotent).
+#
+# Two ways to run this:
+#   1. From a clone:  bash install.sh
+#   2. Without cloning (downloads the source tarball to a temp dir):
+#        curl -fsSL https://raw.githubusercontent.com/ChandanShakya/local-wordcounter/main/install.sh | bash
+#      Set LWC_TARBALL_URL to override the download URL (e.g. a fork,
+#      or a local file:// tarball for testing).
 set -euo pipefail
-cd "$(dirname "$0")"
+
+# $USER is unset in some minimal environments; don't die on it under set -u.
+USER="${USER:-$(id -un)}"
+
+# --- Bootstrap: if the repo files aren't next to this script, fetch them ---
+SCRIPT_DIR="$(cd "$(dirname "$0")" 2>/dev/null && pwd || echo ".")"
+if [ ! -f "$SCRIPT_DIR/src/local-wordcounter.py" ]; then
+  TARBALL_URL="${LWC_TARBALL_URL:-https://github.com/ChandanShakya/local-wordcounter/archive/refs/heads/main.tar.gz}"
+  TMP_DIR="$(mktemp -d)"
+  trap 'rm -rf "$TMP_DIR"' EXIT
+  echo "== Local Word Counter installer =="
+  echo "Downloading source from: $TARBALL_URL"
+  if command -v curl >/dev/null 2>&1; then
+    curl -fsSL "$TARBALL_URL" -o "$TMP_DIR/src.tar.gz"
+  elif command -v wget >/dev/null 2>&1; then
+    wget -qO "$TMP_DIR/src.tar.gz" "$TARBALL_URL"
+  else
+    echo "ERROR: need curl or wget to download the source." >&2
+    echo "  Install one, or clone the repo and run bash install.sh from it." >&2
+    exit 1
+  fi
+  tar -xzf "$TMP_DIR/src.tar.gz" -C "$TMP_DIR"
+  # The tarball contains a single top-level dir (local-wordcounter-main/)
+  SRC_DIR="$(find "$TMP_DIR" -mindepth 1 -maxdepth 1 -type d | head -n 1)"
+  if [ -z "$SRC_DIR" ] || [ ! -f "$SRC_DIR/src/local-wordcounter.py" ]; then
+    echo "ERROR: download/extract failed (src/local-wordcounter.py not found)." >&2
+    exit 1
+  fi
+  cd "$SRC_DIR"
+else
+  cd "$SCRIPT_DIR"
+fi
 
 BIN_DIR="${HOME}/.local/bin"
 DATA_DIR="${HOME}/.local/share/local-wordcounter"
@@ -98,9 +137,15 @@ systemctl --user enable --now local-wordcounter.service
 systemctl --user restart local-wordcounter.service
 echo "Service: enabled and started (local-wordcounter.service)"
 
-# 5. Widget for the current desktop
+# 5. Widget for the current desktop (auto-detects KDE/XFCE/GNOME/
+# Cinnamon/tiling/MATE/LXQt). A widget failure must not fail the
+# core install — warn and continue.
 echo
-bash ./scripts/install-widgets.sh || true
+if ! bash ./scripts/install-widgets.sh; then
+  echo "WARNING: widget setup did not complete. The counter itself is"
+  echo "  installed and running; re-run scripts/install-widgets.sh from"
+  echo "  a clone later, or see the README's widget table."
+fi
 
 echo
 echo "Done. Try:"
