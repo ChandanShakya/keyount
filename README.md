@@ -30,7 +30,7 @@ Panel:  ⌨ 2,104 (70%)
 - **Daily goal** — set a word goal and see progress in the CLI and widgets
 - **Optional key heatmap** — per-key press counts (never the sequence), **off by default**, opt-in only
 - **KDE + XFCE widgets** — native Plasma 6 plasmoid, and XFCE genmon panel item, both with pause/resume
-- **Very light** — event-driven (0% CPU idle), one disk write per 30s max, systemd-capped at 32 MB RAM / 5% CPU
+- **Very light** — event-driven (0% CPU idle), one tiny disk write per 2s max while typing, systemd-capped at 32 MB RAM / 5% CPU
 - **Desktop-agnostic core** — reads kernel input via `libinput`, so Wayland vs X11 and KDE vs XFCE do not matter
 - **Pause anytime** — stop counting for passwords or private typing with one click/command
 
@@ -88,7 +88,7 @@ under 2.5s, at least 5s and 3 words).
 
 | Component | Cost (measured, see [BENCHMARKS.md](BENCHMARKS.md)) |
 | --- | --- |
-| Core counter | **0.0% CPU idle** (blocks on key events), 13 MB RSS, ~230,000 events/s throughput (~4 µs/event), 1 write / 30s max |
+| Core counter | **0.0% CPU idle** (blocks on key events), 13 MB RSS, ~230,000 events/s throughput (~4 µs/event), 1 tiny write / 2s max while typing |
 | systemd caps | `MemoryMax=32M`, `CPUQuota=5%`, `Nice=10`, idle IO scheduling |
 | KDE / XFCE widget | one tiny bash command every 30s (6–16 ms), no Python startup |
 
@@ -256,8 +256,9 @@ web servers — all against the local-only, totals-only design.
 - Word counting is approximate: code/shortcuts/gaming skew the
   number, and a word already counted is not un-counted if you
   later delete it with mouse selection + backspace
-- The widget may lag the true count by up to 30 seconds (the
-  save/poll interval) — that is the low-resource trade-off
+- The panel text polls every 30 seconds, so it can lag the true
+  count by up to 30s; the popup's Refresh button re-reads
+  immediately (totals are saved within 2s of typing)
 - All keyboards are counted together (built-in + external)
 - Active time/WPM are estimates from input gaps, not a stopwatch
 

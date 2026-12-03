@@ -6,7 +6,7 @@ so the desktop environment and display server do not matter.
 
 Resource use (by design):
 - Event-driven only: blocks waiting for key events, 0% CPU when idle.
-- No polling, no timers except a throttled file save (every 30s max).
+- No polling, no timers except a throttled file save (every 2s max).
 - Pause-file, date, and config checks are cached, not done on every keystroke.
 - The systemd unit caps it at MemoryMax=32M and CPUQuota=5%.
 
@@ -65,7 +65,8 @@ DATA_DIR = Path.home() / ".local" / "share" / "local-wordcounter"
 CONFIG_DIR = Path.home() / ".config" / "local-wordcounter"
 CONFIG_FILE = CONFIG_DIR / "config.json"
 PAUSE_FILE = DATA_DIR / "PAUSED"
-SAVE_INTERVAL = 30.0  # seconds, max one disk write per interval
+SAVE_INTERVAL = 2.0  # seconds, max one disk write per interval (tiny JSON;
+# 2s keeps the widget Refresh button feeling instant without measurable IO)
 CHECK_INTERVAL = 5.0  # seconds, cache pause/date/config checks
 ACTIVE_GAP = 10.0  # seconds, gaps longer than this are idle, not active
 BURST_GAP = 2.5  # seconds, gaps longer than this end a typing burst

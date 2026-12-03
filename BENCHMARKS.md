@@ -1,7 +1,7 @@
 # Benchmarks
 
 Local Word Counter is designed to be unnoticeable: event-driven, no
-polling in the core, one disk write per 30s at most, systemd-capped
+polling in the core, one tiny disk write per 2s at most while typing, systemd-capped
 at 32 MB RAM / 5% CPU. This file records measured numbers so those
 claims are checkable, plus how to reproduce them on your own hardware.
 
@@ -72,7 +72,7 @@ hold on much slower hardware; run `make bench` to get your numbers.
 - **Idle:** 0.0% CPU steady-state (the process blocks reading the
   libinput pipe), 13 MB RSS — inside the unit's `MemoryMax=32M`.
   One-time Python startup costs ~30 ms CPU at service start.
-- **Saves:** 0.14 ms, at most once per 30s while typing. Negligible.
+- **Saves:** 0.14 ms, at most once per 2s while typing. Negligible.
 
 ## Testing
 

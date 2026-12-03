@@ -16,6 +16,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   (auto-removed on a later install once the session has the group)
 - Widget installer: no confusing "plugin is not installed" error on
   first install
+- Save throttle 30s → 2s so the widget Refresh button shows current
+  totals immediately (still one tiny write per interval while typing)
 
 ## [2.1.0] - 2026-11-27
 
