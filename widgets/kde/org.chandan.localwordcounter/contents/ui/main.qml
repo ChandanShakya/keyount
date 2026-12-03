@@ -70,10 +70,11 @@ PlasmoidItem {
         onNewData: (source, data) => root.applyJson(data)
     }
 
-    // One-shot source for the Refresh button / popup open. A dedicated
-    // source that disconnects after each run guarantees a fresh command
-    // execution per click (disconnect+reconnect on the interval source
-    // can be coalesced by the engine and serve stale data).
+    // One-shot source for the Refresh button / popup open. The command
+    // gets a unique "# <timestamp>" suffix per click: the executable
+    // engine shares sources by name, so reusing the interval source's
+    // exact command string can attach to its cached data instead of
+    // running fresh. A unique name guarantees execution per click.
     Plasma5Support.DataSource {
         id: manual
         engine: "executable"
@@ -83,8 +84,7 @@ PlasmoidItem {
             root.applyJson(data)
         }
         function exec(cmd) {
-            disconnectSource(cmd)
-            connectSource(cmd)
+            connectSource(cmd + " # " + Date.now())
         }
     }
 
