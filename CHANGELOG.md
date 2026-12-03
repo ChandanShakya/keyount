@@ -5,7 +5,7 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [Unreleased]
+## [2.4.1] - 2026-12-03
 
 ### Changed
 - `wordcount report` now generates a detailed interactive HTML
@@ -14,8 +14,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   (today / 3 / 7 / 30 days / all / custom), stat cards, per-day
   and per-hour charts, daily breakdown table, range-aggregated
   heatmap, dark-mode friendly. Still local-only, no server.
-
-## [2.4.1] - 2026-12-03
 
 ### Fixed
 - Windows installer crashed on fresh machines: probing for the old
@@ -33,6 +31,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   and closed (the ports CLI had no report mode). `wordcount.py`
   now has a `report` mode (same HTML report as Linux); the tray
   generates it hidden and opens it in the browser.
+- KDE widget chart bars were flattened to the 3px minimum
+  (layout-managed height bindings get overridden); bars are now
+  positioned manually with proper heights.
 
 ### Added
 - Windows tray menu shows full stats (words/goal, keys, chars,
