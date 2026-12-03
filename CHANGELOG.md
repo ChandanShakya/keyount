@@ -12,6 +12,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   buckets from the daily JSON, current hour highlighted, hover a
   bar for its exact count)
 
+### Changed
+- KDE widget popup redesigned: big count header, stat tiles
+  (keys/chars/backspaces/clicks/active/best burst), chart in a card,
+  icon buttons; dropped the "Counting locally only" line (paused
+  state still shown when paused)
+
 ## [2.1.1] - 2026-12-03
 
 ### Fixed

@@ -25,6 +25,30 @@ PlasmoidItem {
     property var hourlyWords: []
     readonly property int hourlyMax: hourlyWords.length ? Math.max.apply(null, hourlyWords.concat([1])) : 1
 
+    component StatTile: Rectangle {
+        property string value: ""
+        property string label: ""
+        Layout.fillWidth: true
+        Layout.preferredHeight: Kirigami.Units.gridUnit * 2.4
+        radius: 6
+        color: Kirigami.Theme.alternateBackgroundColor
+        ColumnLayout {
+            anchors.fill: parent
+            anchors.margins: Kirigami.Units.smallSpacing
+            spacing: 0
+            PC3.Label {
+                text: parent.parent.value
+                font.bold: true
+                font.pointSize: Kirigami.Theme.defaultFont.pointSize * 1.15
+            }
+            PC3.Label {
+                text: parent.parent.label
+                color: Kirigami.Theme.disabledTextColor
+                font.pointSize: Kirigami.Theme.smallFont.pointSize
+            }
+        }
+    }
+
     readonly property int wpm: activeSeconds > 0 ? Math.round(words / (activeSeconds / 60)) : 0
     readonly property int goalPct: goalWords > 0 ? Math.min(100, Math.round(words * 100 / goalWords)) : 0
 
@@ -147,78 +171,131 @@ PlasmoidItem {
     }
 
     fullRepresentation: Item {
-        implicitWidth: Kirigami.Units.gridUnit * 14
-        implicitHeight: Kirigami.Units.gridUnit * 14
+        implicitWidth: Kirigami.Units.gridUnit * 16
+        implicitHeight: Kirigami.Units.gridUnit * 16
 
         ColumnLayout {
             anchors.fill: parent
             anchors.margins: Kirigami.Units.largeSpacing
             spacing: Kirigami.Units.smallSpacing
 
-            PC3.Label {
-                text: "Words typed today"
-                font.bold: true
-            }
-            PC3.Label {
-                text: root.words.toLocaleString(Qt.locale(), "f", 0) + " words"
-                font.pointSize: Kirigami.Theme.defaultFont.pointSize * 1.6
-            }
-            PC3.Label { text: root.day }
-            PC3.Label { text: "Keys: " + root.keys.toLocaleString(Qt.locale(), "f", 0) }
-            PC3.Label { text: "Chars: " + root.chars.toLocaleString(Qt.locale(), "f", 0) }
-            PC3.Label { text: "Backspaces: " + root.backspaces.toLocaleString(Qt.locale(), "f", 0) }
-            PC3.Label { text: "Mouse clicks: " + root.clicks.toLocaleString(Qt.locale(), "f", 0) }
-            PC3.Label { text: "Active typing: " + Math.round(root.activeSeconds / 60) + " min  •  " + root.wpm + " WPM" }
-            PC3.Label { text: "Best burst: " + root.bestBurstWpm + " WPM" }
-            PC3.Label {
-                text: "Words per hour"
-                font.bold: true
-            }
+            // Header: big count left, date right
             RowLayout {
                 Layout.fillWidth: true
-                Layout.preferredHeight: Kirigami.Units.gridUnit * 3
-                spacing: 1
-                Repeater {
-                    model: root.hourlyWords
-                    delegate: Rectangle {
+                ColumnLayout {
+                    spacing: 0
+                    PC3.Label {
+                        text: "WORDS TYPED TODAY"
+                        color: Kirigami.Theme.disabledTextColor
+                        font.pointSize: Kirigami.Theme.smallFont.pointSize
+                        font.bold: true
+                    }
+                    PC3.Label {
+                        text: root.words.toLocaleString(Qt.locale(), "f", 0)
+                        font.pointSize: Kirigami.Theme.defaultFont.pointSize * 2
+                        font.bold: true
+                    }
+                }
+                Item { Layout.fillWidth: true }
+                PC3.Label {
+                    text: root.day
+                    color: Kirigami.Theme.disabledTextColor
+                    Layout.alignment: Qt.AlignTop
+                }
+            }
+
+            PC3.Label {
+                visible: root.paused
+                text: "⏸ Paused — not counting"
+                color: Kirigami.Theme.highlightColor
+                font.bold: true
+            }
+
+            // Stat tiles
+            GridLayout {
+                Layout.fillWidth: true
+                columns: 3
+                columnSpacing: Kirigami.Units.smallSpacing
+                rowSpacing: Kirigami.Units.smallSpacing
+
+                StatTile { value: root.keys.toLocaleString(Qt.locale(), "f", 0); label: "Keys" }
+                StatTile { value: root.chars.toLocaleString(Qt.locale(), "f", 0); label: "Chars" }
+                StatTile { value: root.backspaces.toLocaleString(Qt.locale(), "f", 0); label: "Backspaces" }
+                StatTile { value: root.clicks.toLocaleString(Qt.locale(), "f", 0); label: "Mouse clicks" }
+                StatTile { value: Math.round(root.activeSeconds / 60) + " min"; label: "Active • " + root.wpm + " WPM" }
+                StatTile { value: root.bestBurstWpm + " WPM"; label: "Best burst" }
+            }
+
+            // Hourly chart card
+            Rectangle {
+                Layout.fillWidth: true
+                Layout.preferredHeight: Kirigami.Units.gridUnit * 5.2
+                radius: 6
+                color: Kirigami.Theme.alternateBackgroundColor
+                ColumnLayout {
+                    anchors.fill: parent
+                    anchors.margins: Kirigami.Units.smallSpacing
+                    spacing: Kirigami.Units.smallSpacing
+                    PC3.Label {
+                        text: "Words per hour"
+                        font.bold: true
+                        font.pointSize: Kirigami.Theme.smallFont.pointSize
+                    }
+                    RowLayout {
                         Layout.fillWidth: true
-                        Layout.alignment: Qt.AlignBottom
-                        height: Math.max(2, parent.height * modelData / root.hourlyMax)
-                        color: Kirigami.Theme.highlightColor
-                        opacity: index === new Date().getHours() ? 1.0 : 0.55
-                        PC3.ToolTip.visible: barHover.hovered
-                        PC3.ToolTip.text: String(index).padStart(2, "0") + ":00 — " + modelData + " words"
-                        HoverHandler { id: barHover }
+                        Layout.fillHeight: true
+                        spacing: 2
+                        Repeater {
+                            model: root.hourlyWords
+                            delegate: Rectangle {
+                                Layout.fillWidth: true
+                                Layout.alignment: Qt.AlignBottom
+                                height: Math.max(3, parent.height * modelData / root.hourlyMax)
+                                radius: 2
+                                color: Kirigami.Theme.highlightColor
+                                opacity: index === new Date().getHours() ? 1.0 : 0.5
+                                PC3.ToolTip.visible: barHover.hovered
+                                PC3.ToolTip.text: String(index).padStart(2, "0") + ":00 — " + modelData + " words"
+                                HoverHandler { id: barHover }
+                            }
+                        }
+                    }
+                    RowLayout {
+                        Layout.fillWidth: true
+                        PC3.Label { text: "00"; Layout.fillWidth: true; color: Kirigami.Theme.disabledTextColor; font.pointSize: Kirigami.Theme.smallFont.pointSize }
+                        PC3.Label { text: "06"; Layout.fillWidth: true; horizontalAlignment: Text.AlignHCenter; color: Kirigami.Theme.disabledTextColor; font.pointSize: Kirigami.Theme.smallFont.pointSize }
+                        PC3.Label { text: "12"; Layout.fillWidth: true; horizontalAlignment: Text.AlignHCenter; color: Kirigami.Theme.disabledTextColor; font.pointSize: Kirigami.Theme.smallFont.pointSize }
+                        PC3.Label { text: "18"; Layout.fillWidth: true; horizontalAlignment: Text.AlignHCenter; color: Kirigami.Theme.disabledTextColor; font.pointSize: Kirigami.Theme.smallFont.pointSize }
+                        PC3.Label { text: "23"; Layout.fillWidth: true; horizontalAlignment: Text.AlignRight; color: Kirigami.Theme.disabledTextColor; font.pointSize: Kirigami.Theme.smallFont.pointSize }
                     }
                 }
             }
-            RowLayout {
-                Layout.fillWidth: true
-                PC3.Label { text: "00"; Layout.fillWidth: true; opacity: 0.7 }
-                PC3.Label { text: "06"; Layout.fillWidth: true; horizontalAlignment: Text.AlignHCenter; opacity: 0.7 }
-                PC3.Label { text: "12"; Layout.fillWidth: true; horizontalAlignment: Text.AlignHCenter; opacity: 0.7 }
-                PC3.Label { text: "18"; Layout.fillWidth: true; horizontalAlignment: Text.AlignHCenter; opacity: 0.7 }
-                PC3.Label { text: "23"; Layout.fillWidth: true; horizontalAlignment: Text.AlignRight; opacity: 0.7 }
-            }
-            PC3.Label {
-                visible: root.goalWords > 0
-                text: "Goal: " + root.goalPct + "% of " + root.goalWords.toLocaleString(Qt.locale(), "f", 0) + " words"
-            }
-            PC3.ProgressBar {
+
+            // Goal progress (only when a goal is set)
+            ColumnLayout {
                 visible: root.goalWords > 0
                 Layout.fillWidth: true
-                from: 0
-                to: 100
-                value: root.goalPct
-            }
-            PC3.Label {
-                text: root.paused ? "Paused — not counting" : "Counting locally only. No network."
-                opacity: 0.7
+                spacing: Kirigami.Units.smallSpacing
+                PC3.Label {
+                    text: "Goal: " + root.goalPct + "% of " + root.goalWords.toLocaleString(Qt.locale(), "f", 0) + " words"
+                    color: Kirigami.Theme.disabledTextColor
+                    font.pointSize: Kirigami.Theme.smallFont.pointSize
+                }
+                PC3.ProgressBar {
+                    Layout.fillWidth: true
+                    from: 0
+                    to: 100
+                    value: root.goalPct
+                }
             }
 
+            Item { Layout.fillHeight: true }
+
             RowLayout {
+                Layout.alignment: Qt.AlignRight
                 PC3.Button {
                     text: root.paused ? "Resume" : "Pause"
+                    icon.name: root.paused ? "media-playback-start" : "media-playback-pause"
                     onClicked: {
                         runner.exec(root.paused ? root.resumeCmd : root.pauseCmd)
                         root.paused = !root.paused
@@ -226,10 +303,10 @@ PlasmoidItem {
                 }
                 PC3.Button {
                     text: "Refresh"
+                    icon.name: "view-refresh"
                     onClicked: manual.exec(root.jsonCmd)
                 }
             }
-            Item { Layout.fillHeight: true }
         }
     }
 }
