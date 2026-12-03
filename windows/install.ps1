@@ -100,7 +100,7 @@ if ($BinaryOk) {
     # Logon scheduled tasks (run as you, no admin needed).
     # Cmdlets, not schtasks: schtasks mis-parses task names with
     # spaces and its stderr breaks under ErrorActionPreference=Stop.
-    $trigger = New-ScheduledTaskTrigger -AtLogOn
+    $trigger = New-ScheduledTaskTrigger -AtLogOn -User $env:USERNAME
     $settings = New-ScheduledTaskSettingsSet -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries -ExecutionTimeLimit (New-TimeSpan -Seconds 0)
     Register-ScheduledTask -TaskName $TaskName -Action (New-ScheduledTaskAction -Execute $CounterExe) -Trigger $trigger -Settings $settings -Force | Out-Null
     Register-ScheduledTask -TaskName $TrayTaskName -Action (New-ScheduledTaskAction -Execute $TrayExe) -Trigger $trigger -Settings $settings -Force | Out-Null
@@ -179,7 +179,7 @@ Write-Host "Installed to $InstallDir"
 
 # 3. Logon scheduled task (runs as you, no admin needed)
 $CounterScript = Join-Path $InstallDir "counter_win.py"
-$trigger = New-ScheduledTaskTrigger -AtLogOn
+$trigger = New-ScheduledTaskTrigger -AtLogOn -User $env:USERNAME
 $settings = New-ScheduledTaskSettingsSet -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries -ExecutionTimeLimit (New-TimeSpan -Seconds 0)
 Register-ScheduledTask -TaskName $TaskName -Action (New-ScheduledTaskAction -Execute $pythonwPath -Argument "`"$CounterScript`"") -Trigger $trigger -Settings $settings -Force | Out-Null
 Write-Host "Scheduled task '$TaskName' created (runs at logon)."
