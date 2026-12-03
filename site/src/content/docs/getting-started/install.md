@@ -45,16 +45,21 @@ Tested on CachyOS (KDE Plasma 6, Wayland) and Debian (XFCE, X11).
 
 ## Windows
 
-Prerequisite: Python 3.10+ from [python.org](https://www.python.org),
-with **"Add python.exe to PATH"** ticked. Then, in PowerShell:
+No Python needed — the installer downloads **standalone
+binaries** from the latest GitHub release. In PowerShell:
 
 ```powershell
 irm https://raw.githubusercontent.com/ChandanShakya/keyount/main/windows/install.ps1 | iex
 ```
 
-Installs to `%LOCALAPPDATA%\keyount`, registers a logon
-scheduled task (`Keyount`, runs as you, no admin), and
-starts the counter. No pip packages needed — standard library only.
+Downloads `keyount-windows-x64.zip` (`keyount.exe` +
+`keyount-tray.exe` + `wordcount.exe`) into
+`%LOCALAPPDATA%\keyount`, registers two logon scheduled tasks
+(`Keyount` + `Keyount Tray`, run as you, no admin), and starts
+both. If the download fails, it falls back to the Python files
+(needs Python 3.10+ from [python.org](https://www.python.org),
+with **"Add python.exe to PATH"** ticked; the tray then also
+needs `pip install pystray Pillow`).
 
 :::note
 The Windows port is new: the shared counting core and
@@ -69,16 +74,24 @@ by the maintainer. Reports welcome.
 curl -fsSL https://raw.githubusercontent.com/ChandanShakya/keyount/main/macos/install.sh | bash
 ```
 
-Installs to `~/.local/bin` and loads a LaunchAgent
-(`~/Library/LaunchAgents/com.chandan.keyount.plist`,
-RunAtLoad + KeepAlive, Nice 10). Requires macOS 12+ and Python
-3.10+ (python.org or Homebrew); standard library only.
+Downloads `keyount-macos-arm64.zip` from the latest GitHub
+release (standalone `keyount` + `keyount-menubar` + `wordcount`
+binaries — no Python needed), installs to `~/.local/bin`, and
+loads two LaunchAgents
+(`~/Library/LaunchAgents/com.chandan.keyount.plist` for the
+counter, RunAtLoad + KeepAlive, Nice 10; plus
+`com.chandan.keyount.menubar.plist`). Requires macOS 12+. If the
+download fails (e.g. on an Intel Mac), it falls back to the
+Python files (needs Python 3.10+ from python.org or Homebrew;
+the menu bar then also needs `pip install rumps`).
 
 One manual step afterwards — grant **Input Monitoring** permission:
 
 1. Open **System Settings → Privacy & Security → Input Monitoring**
-2. Enable the entry for your Python — if none is listed, click
-   **+** and add the `python3` binary the installer printed
+2. Enable the entry for the `keyount` binary
+   (`~/.local/bin/keyount`) — if none is listed, click **+** and
+   add it (Python fallback install: enable your `python3`
+   binary instead)
 3. Restart the agent so it picks up the permission:
 
 ```bash

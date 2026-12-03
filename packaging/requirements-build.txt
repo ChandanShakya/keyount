@@ -1,0 +1,7 @@
+# Build-time only — end users of the standalone binaries need none of this.
+pyinstaller>=6.0
+# Windows tray companion (windows/tray.py)
+pystray>=0.19; sys_platform == "win32"
+Pillow>=10.0; sys_platform == "win32"
+# macOS menu-bar companion (macos/menubar.py)
+rumps>=0.4; sys_platform == "darwin"

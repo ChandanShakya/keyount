@@ -2,23 +2,34 @@
 .SYNOPSIS
   Install Keyount (Windows port).
 .DESCRIPTION
-  Installs counter_win.py + counter_core.py + wordcount.py to
-  %LOCALAPPDATA%\keyount, registers a logon scheduled task
-  running the counter with pythonw (no console window), and starts
-  it now. Local only — the counter itself never uses the network.
+  Binary-first install: downloads keyount-windows-x64.zip from the
+  latest GitHub release (standalone keyount.exe + keyount-tray.exe +
+  wordcount.exe — no Python needed), installs to
+  %LOCALAPPDATA%\keyount, registers TWO logon scheduled tasks
+  (Keyount counter + Keyount Tray, both run as you, no admin), and
+  starts them now.
+
+  If the binary download fails (offline, no release yet), it falls
+  back to installing the three Python files instead, which need
+  Python 3.10+ with pythonw (python.org build recommended).
+
+  Local only — the counter itself never uses the network.
   Safe to re-run.
 
   Two ways to run this:
     1. From a clone (repo root):
          powershell -ExecutionPolicy Bypass -File windows\install.ps1
-    2. Without cloning (downloads the three Python files), in PowerShell:
+    2. Without cloning, in PowerShell:
          irm https://raw.githubusercontent.com/ChandanShakya/keyount/main/windows/install.ps1 | iex
-       Set $env:KEYOUNT_RAW_BASE to override the download base URL (e.g. a fork).
+       Set $env:KEYOUNT_RELEASE_BASE to override the release
+       download base URL (e.g. a fork), and $env:KEYOUNT_RAW_BASE
+       to override the .py fallback download base URL.
 #>
 $ErrorActionPreference = "Stop"
 
 $InstallDir = Join-Path $env:LOCALAPPDATA "keyount"
 $TaskName = "Keyount"
+$TrayTaskName = "Keyount Tray"
 
 Write-Host "== Keyount installer (Windows) =="
 
@@ -48,41 +59,98 @@ if (Test-Path $OldInstallDir) {
     Remove-Item -Recurse -Force $OldInstallDir
 }
 
-# 1. Python 3.10+ with pythonw (python.org build recommended)
+New-Item -ItemType Directory -Force -Path $InstallDir | Out-Null
+
+# 1. Preferred: standalone binaries from the latest GitHub release
+#    (no Python needed). Falls back to the .py install below.
+$ReleaseBase = if ($env:KEYOUNT_RELEASE_BASE) { $env:KEYOUNT_RELEASE_BASE } else { "https://github.com/ChandanShakya/keyount/releases/latest/download" }
+$ZipUrl = "$ReleaseBase/keyount-windows-x64.zip"
+$ZipPath = Join-Path $env:TEMP "keyount-windows-x64.zip"
+$BinaryOk = $false
+try {
+    Write-Host "Downloading standalone binaries from: $ZipUrl"
+    Invoke-WebRequest -Uri $ZipUrl -OutFile $ZipPath -UseBasicParsing
+    Expand-Archive -Path $ZipPath -DestinationPath $InstallDir -Force
+    $CounterExe = Join-Path $InstallDir "keyount.exe"
+    $TrayExe = Join-Path $InstallDir "keyount-tray.exe"
+    $CliExe = Join-Path $InstallDir "wordcount.exe"
+    if ((Test-Path $CounterExe) -and (Test-Path $TrayExe) -and (Test-Path $CliExe)) {
+        $BinaryOk = $true
+    } else {
+        Write-Host "Downloaded archive is missing expected binaries; falling back to Python install."
+    }
+} catch {
+    Write-Host "Binary download failed ($($_.Exception.Message)); falling back to Python install."
+} finally {
+    Remove-Item -Force $ZipPath -ErrorAction SilentlyContinue
+}
+
+if ($BinaryOk) {
+    # Drop stale .py files from a previous Python-mode install so
+    # only the binaries remain.
+    foreach ($stale in @("counter_win.py", "counter_core.py", "wordcount.py", "tray.py")) {
+        Remove-Item -Force (Join-Path $InstallDir $stale) -ErrorAction SilentlyContinue
+    }
+    Write-Host "Installed standalone binaries to $InstallDir (no Python needed)."
+
+    # Logon scheduled tasks (run as you, no admin needed)
+    schtasks /Create /TN $TaskName /TR "`"$CounterExe`"" /SC ONLOGON /RL LIMITED /F | Out-Null
+    schtasks /Create /TN $TrayTaskName /TR "`"$TrayExe`"" /SC ONLOGON /RL LIMITED /F | Out-Null
+    Write-Host "Scheduled tasks '$TaskName' + '$TrayTaskName' created (run at logon)."
+
+    schtasks /Run /TN $TaskName | Out-Null
+    schtasks /Run /TN $TrayTaskName | Out-Null
+    Write-Host "Counter + tray started."
+
+    Write-Host ""
+    Write-Host "Verify:"
+    Write-Host "  & `"$CliExe`" today"
+    Write-Host "  (type a few words first, wait ~2s, run it again — counts move)"
+    Write-Host "Pause before passwords:"
+    Write-Host "  & `"$CliExe`" pause"
+    Write-Host "Data (totals only): $env:USERPROFILE\.local\share\keyount"
+    return
+}
+
+# 2. Fallback: Python install (needs Python 3.10+ with pythonw)
 $pythonw = Get-Command pythonw -ErrorAction SilentlyContinue
 if (-not $pythonw) {
-    Write-Host "ERROR: pythonw not found. Install Python 3.10+ from https://www.python.org" -ForegroundColor Red
-    Write-Host "       and tick 'Add python.exe to PATH' in the installer."
+    Write-Host "ERROR: binary download failed and pythonw not found." -ForegroundColor Red
+    Write-Host "       Either check your connection and re-run, or install"
+    Write-Host "       Python 3.10+ from https://www.python.org (tick"
+    Write-Host "       'Add python.exe to PATH') and re-run."
     exit 1
 }
 $pythonwPath = $pythonw.Source
 Write-Host "pythonw: $pythonwPath"
 
-# 2. Install files: copy from the repo if present, else download them
-New-Item -ItemType Directory -Force -Path $InstallDir | Out-Null
-
+# Install files: copy from the repo if present, else download them
 # $PSScriptRoot is empty when piped through `irm ... | iex`.
 $LocalCounter = $null
 $LocalCore = $null
 $LocalCli = $null
+$LocalTray = $null
 if ($PSScriptRoot) {
     $RepoRoot = Split-Path -Parent $PSScriptRoot
     $LocalCounter = Join-Path $RepoRoot "windows\counter_win.py"
     $LocalCore = Join-Path $RepoRoot "src\counter_core.py"
     $LocalCli = Join-Path $RepoRoot "ports\wordcount.py"
+    $LocalTray = Join-Path $RepoRoot "windows\tray.py"
 }
 
 if ($LocalCounter -and (Test-Path $LocalCounter) -and (Test-Path $LocalCore) -and (Test-Path $LocalCli)) {
     Copy-Item $LocalCounter $InstallDir -Force
     Copy-Item $LocalCore $InstallDir -Force
     Copy-Item $LocalCli $InstallDir -Force
+    if ($LocalTray -and (Test-Path $LocalTray)) { Copy-Item $LocalTray $InstallDir -Force }
 } else {
     $RawBase = if ($env:KEYOUNT_RAW_BASE) { $env:KEYOUNT_RAW_BASE } else { "https://raw.githubusercontent.com/ChandanShakya/keyount/main" }
     Write-Host "Downloading source files from: $RawBase"
     $Downloads = @(
         @{ Url = "$RawBase/windows/counter_win.py"; Dest = (Join-Path $InstallDir "counter_win.py") },
         @{ Url = "$RawBase/src/counter_core.py";    Dest = (Join-Path $InstallDir "counter_core.py") },
-        @{ Url = "$RawBase/ports/wordcount.py";     Dest = (Join-Path $InstallDir "wordcount.py") }
+        @{ Url = "$RawBase/ports/wordcount.py";     Dest = (Join-Path $InstallDir "wordcount.py") },
+        @{ Url = "$RawBase/windows/tray.py";        Dest = (Join-Path $InstallDir "tray.py") }
     )
     foreach ($d in $Downloads) {
         try {
@@ -107,7 +175,27 @@ $TaskCmd = "`"$pythonwPath`" `"$CounterScript`""
 schtasks /Create /TN $TaskName /TR $TaskCmd /SC ONLOGON /RL LIMITED /F | Out-Null
 Write-Host "Scheduled task '$TaskName' created (runs at logon)."
 
-# 4. Start it now
+# Tray task too, but only if its pip deps are importable — in
+# Python mode the tray needs pystray + Pillow. Never fail the
+# counter install over the tray.
+$TrayScript = Join-Path $InstallDir "tray.py"
+$TrayReady = $false
+if (Test-Path $TrayScript) {
+    try {
+        & $pythonwPath -c "import pystray, PIL" 2>$null
+        if ($LASTEXITCODE -eq 0) { $TrayReady = $true }
+    } catch { $TrayReady = $false }
+}
+if ($TrayReady) {
+    $TrayCmd = "`"$pythonwPath`" `"$TrayScript`""
+    schtasks /Create /TN $TrayTaskName /TR $TrayCmd /SC ONLOGON /RL LIMITED /F | Out-Null
+    schtasks /Run /TN $TrayTaskName | Out-Null
+    Write-Host "Scheduled task '$TrayTaskName' created and started."
+} else {
+    Write-Host "Tray not started (needs: pip install pystray Pillow, then re-run this installer)."
+}
+
+# 4. Start the counter now
 schtasks /Run /TN $TaskName | Out-Null
 Write-Host "Counter started."
 

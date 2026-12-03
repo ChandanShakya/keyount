@@ -9,6 +9,11 @@
 #        curl -fsSL https://raw.githubusercontent.com/ChandanShakya/keyount/main/install.sh | bash
 #      Set KEYOUNT_TARBALL_URL to override the download URL (e.g. a fork,
 #      or a local file:// tarball for testing).
+#
+# If python3 is missing, the installer falls back to the standalone
+# binary from the latest GitHub release (override its base URL with
+# KEYOUNT_RELEASE_BASE). With python3 present (the normal case on
+# every distro) nothing changes.
 set -euo pipefail
 
 # $USER is unset in some minimal environments; don't die on it under set -u.
@@ -71,9 +76,15 @@ if ! command -v libinput >/dev/null 2>&1; then
 fi
 echo "libinput: $(libinput --version 2>/dev/null || echo found)"
 
+USE_BINARY=0
 if ! command -v python3 >/dev/null 2>&1; then
-  echo "ERROR: python3 not found." >&2
-  exit 1
+  echo "python3 not found — will use the standalone binary instead."
+  USE_BINARY=1
+fi
+if [ "$USE_BINARY" = "1" ]; then
+  COUNTER_CMD="$BIN_DIR/keyount"
+else
+  COUNTER_CMD="/usr/bin/python3 $BIN_DIR/keyount.py"
 fi
 
 # 2. input group (warn only — changing groups needs sudo + re-login)
@@ -115,7 +126,7 @@ elif id -nG "$USER" | grep -qw input; then
     cat > "$DROPIN_FILE" <<EOF
 [Service]
 ExecStart=
-ExecStart=$SG_BIN input -c "/usr/bin/python3 $BIN_DIR/keyount.py"
+ExecStart=$SG_BIN input -c "$COUNTER_CMD"
 EOF
     echo "  Wrote sg drop-in so counting works NOW without re-login:"
     echo "    $DROPIN_FILE"
@@ -136,11 +147,45 @@ fi
 
 # 3. Install core + CLI + service
 mkdir -p "$BIN_DIR" "$DATA_DIR" "$UNIT_DIR"
-install -m 0755 src/keyount.py "$BIN_DIR/keyount.py"
-install -m 0644 src/counter_core.py "$BIN_DIR/counter_core.py"
-install -m 0755 src/wordcount "$BIN_DIR/wordcount"
-install -m 0644 systemd/keyount.service "$UNIT_DIR/keyount.service"
-echo "Installed: $BIN_DIR/keyount.py, $BIN_DIR/counter_core.py, $BIN_DIR/wordcount"
+if [ "$USE_BINARY" = "1" ]; then
+  # Standalone binary from the latest GitHub release (no python3).
+  RELEASE_BASE="${KEYOUNT_RELEASE_BASE:-https://github.com/ChandanShakya/keyount/releases/latest/download}"
+  BTMP="$(mktemp -d)"
+  echo "Downloading standalone binary from: $RELEASE_BASE/keyount-linux-x64.tar.gz"
+  if command -v curl >/dev/null 2>&1; then
+    curl -fsSL "$RELEASE_BASE/keyount-linux-x64.tar.gz" -o "$BTMP/keyount.tar.gz" || {
+      echo "ERROR: binary download failed. Install python3 and re-run," >&2
+      echo "  or check your connection." >&2
+      rm -rf "$BTMP"; exit 1; }
+  elif command -v wget >/dev/null 2>&1; then
+    wget -qO "$BTMP/keyount.tar.gz" "$RELEASE_BASE/keyount-linux-x64.tar.gz" || {
+      echo "ERROR: binary download failed. Install python3 and re-run," >&2
+      echo "  or check your connection." >&2
+      rm -rf "$BTMP"; exit 1; }
+  else
+    echo "ERROR: need curl or wget for the binary download." >&2
+    rm -rf "$BTMP"; exit 1
+  fi
+  tar -xzf "$BTMP/keyount.tar.gz" -C "$BTMP"
+  if [ ! -f "$BTMP/keyount" ]; then
+    echo "ERROR: binary archive did not contain 'keyount'." >&2
+    rm -rf "$BTMP"; exit 1
+  fi
+  install -m 0755 "$BTMP/keyount" "$BIN_DIR/keyount"
+  rm -rf "$BTMP"
+  install -m 0755 src/wordcount "$BIN_DIR/wordcount"
+  sed "s|^ExecStart=.*|ExecStart=$BIN_DIR/keyount|" systemd/keyount.service > "$UNIT_DIR/keyount.service"
+  echo "Installed: $BIN_DIR/keyount (standalone binary), $BIN_DIR/wordcount"
+  echo "Note: without python3, wordcount's heavy modes (month/year/all/"
+  echo "  info/export/report/goal/heatmap/history-json) won't run;"
+  echo "  today/panel/genmon/json/pause/resume/toggle still work."
+else
+  install -m 0755 src/keyount.py "$BIN_DIR/keyount.py"
+  install -m 0644 src/counter_core.py "$BIN_DIR/counter_core.py"
+  install -m 0755 src/wordcount "$BIN_DIR/wordcount"
+  install -m 0644 systemd/keyount.service "$UNIT_DIR/keyount.service"
+  echo "Installed: $BIN_DIR/keyount.py, $BIN_DIR/counter_core.py, $BIN_DIR/wordcount"
+fi
 
 # 4. Enable the user service
 systemctl --user daemon-reload

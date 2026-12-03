@@ -1,11 +1,13 @@
 #!/usr/bin/env python3
 """
-OPTIONAL system-tray companion for the Windows port.
+System-tray companion for the Windows port.
 
-NOT installed by default and NOT part of the stdlib-only core:
-requires the third-party packages pystray and Pillow
-(`pip install pystray Pillow`). The counter itself
-(counter_win.py) never needs them.
+Installed by default alongside the counter: as `keyount-tray.exe`
+in the standalone-binary install, or as this script in the
+Python fallback install (where it needs the third-party packages
+pystray and Pillow — `pip install pystray Pillow`; the counter
+itself never needs them). install.ps1 registers it as its own
+logon task (`Keyount Tray`).
 
 Shows today's word count in the tray tooltip; menu offers
 Pause/Resume, Open report, and Quit. It only reads the same local
@@ -13,8 +15,6 @@ JSON files the counter writes — no network, no key access.
 
 Run it manually (from the install dir):
     pythonw tray.py
-It is intentionally not registered as a logon task by install.ps1;
-add your own shortcut to the Startup folder if you want it always.
 """
 import json
 import subprocess
@@ -36,8 +36,13 @@ except ImportError:
 
 DATA_DIR = Path.home() / ".local" / "share" / "keyount"
 PAUSE_FILE = DATA_DIR / "PAUSED"
-HERE = Path(__file__).resolve().parent
-WORDCOUNT = HERE / "wordcount.py"
+# When frozen (PyInstaller onefile), __file__ points into a temp
+# unpack dir — the real install dir is where the .exe lives.
+HERE = (Path(sys.executable).resolve().parent
+        if getattr(sys, "frozen", False)
+        else Path(__file__).resolve().parent)
+WORDCOUNT_EXE = HERE / "wordcount.exe"
+WORDCOUNT_PY = HERE / "wordcount.py"
 
 
 def today_words():
@@ -61,8 +66,13 @@ def make_icon():
 
 
 def run_wordcount(*args):
-    subprocess.Popen([sys.executable, str(WORDCOUNT), *args],
-                     stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    # Binary install: sibling wordcount.exe. Python install:
+    # run wordcount.py with this interpreter.
+    if WORDCOUNT_EXE.exists():
+        cmd = [str(WORDCOUNT_EXE), *args]
+    else:
+        cmd = [sys.executable, str(WORDCOUNT_PY), *args]
+    subprocess.Popen(cmd, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 
 
 def main():

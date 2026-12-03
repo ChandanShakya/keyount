@@ -1,0 +1,62 @@
+name: Release binaries
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    name: Build (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: windows-latest
+            platform_dir: windows
+            asset: keyount-windows-x64.zip
+          - os: macos-latest
+            platform_dir: macos
+            asset: keyount-macos-arm64.zip
+          - os: ubuntu-latest
+            platform_dir: linux
+            asset: keyount-linux-x64.tar.gz
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install build dependencies
+        run: pip install -r packaging/requirements-build.txt
+
+      - name: Build standalone binaries
+        run: python packaging/build.py
+
+      - name: Archive (Windows)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          Compress-Archive -Path packaging/dist/${{ matrix.platform_dir }}/* `
+            -DestinationPath ${{ matrix.asset }}
+
+      - name: Archive (macOS)
+        if: runner.os == 'macOS'
+        run: |
+          cd packaging/dist/${{ matrix.platform_dir }}
+          zip -r ../../../${{ matrix.asset }} .
+
+      - name: Archive (Linux)
+        if: runner.os == 'Linux'
+        run: |
+          tar -czf ${{ matrix.asset }} -C packaging/dist/${{ matrix.platform_dir }} .
+
+      - name: Attach to release
+        uses: softprops/action-gh-release@v2
+        with:
+          files: ${{ matrix.asset }}
+          fail_on_unmatched_files: true

@@ -7,6 +7,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- Standalone binaries (no Python install needed): PyInstaller
+  builds (`packaging/build.py`) for Windows (`keyount.exe`,
+  `keyount-tray.exe`, `wordcount.exe`), macOS (`keyount`,
+  `keyount-menubar`, `wordcount`), and Linux (`keyount`),
+  attached to GitHub releases by the "Release binaries"
+  workflow. The Windows/macOS installers are now binary-first
+  (download from the latest release, `.py` install kept as
+  fallback) and install the tray/menu-bar companion by default
+  with its own logon task / LaunchAgent; the Linux installer
+  falls back to the standalone binary only when `python3` is
+  missing (normal path unchanged). Tray/menu-bar scripts are
+  frozen-binary aware (find the sibling `wordcount` binary)
+
 ### Changed
 - Renamed to **Keyount** everywhere, including internal identifiers:
   data dir `~/.local/share/keyount`, config dir `~/.config/keyount`,

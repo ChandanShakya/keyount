@@ -61,16 +61,20 @@ Tested on: CachyOS (KDE Plasma 6, Wayland) and Debian (XFCE, X11).
 
 ### Windows
 
-In PowerShell (prerequisite: Python 3.10+ from
-[python.org](https://www.python.org), with "Add python.exe to PATH"):
+In PowerShell — **no Python needed** (standalone binaries):
 
 ```powershell
 irm https://raw.githubusercontent.com/ChandanShakya/keyount/main/windows/install.ps1 | iex
 ```
 
-Installs to `%LOCALAPPDATA%\keyount`, registers a logon
-scheduled task, and starts the counter. Details:
-[windows/README.md](windows/README.md).
+Downloads `keyount-windows-x64.zip` from the latest GitHub
+release (`keyount.exe` + `keyount-tray.exe` + `wordcount.exe`),
+installs to `%LOCALAPPDATA%\keyount`, registers two logon
+scheduled tasks (counter + tray, run as you, no admin), and
+starts both. If the download fails, it falls back to installing
+the Python files (needs Python 3.10+ from
+[python.org](https://www.python.org), with "Add python.exe to
+PATH"). Details: [windows/README.md](windows/README.md).
 
 ### macOS
 
@@ -78,10 +82,15 @@ scheduled task, and starts the counter. Details:
 curl -fsSL https://raw.githubusercontent.com/ChandanShakya/keyount/main/macos/install.sh | bash
 ```
 
-Installs to `~/.local/bin` and loads a LaunchAgent. One manual
-step afterwards: grant **Input Monitoring** permission (System
-Settings → Privacy & Security → Input Monitoring) — the installer
-prints the exact steps. Details: [macos/README.md](macos/README.md).
+Downloads `keyount-macos-arm64.zip` from the latest GitHub
+release (standalone `keyount` + `keyount-menubar` + `wordcount`
+binaries — no Python needed), installs to `~/.local/bin`, and
+loads two LaunchAgents (counter + menu bar). If the download
+fails, it falls back to the Python files (needs Python 3.10+).
+One manual step afterwards: grant **Input Monitoring**
+permission (System Settings → Privacy & Security → Input
+Monitoring) — the installer prints the exact steps. Details:
+[macos/README.md](macos/README.md).
 
 > The Windows/macOS ports are new: the shared counting core and
 > key-classification tables are covered by the test suite, but the
@@ -129,6 +138,7 @@ powershell -ExecutionPolicy Bypass -File windows\install.ps1   # Windows
 - **Daily goal** — set a word goal and see progress in the CLI and widgets
 - **Optional key heatmap** — per-key press counts (never the sequence), **off by default**, opt-in only
 - **Widgets for every Linux desktop** — native KDE Plasma 6 plasmoid (popup with stat tiles + selectable-range chart), GNOME Shell extension, Cinnamon applet, XFCE genmon item, and Waybar/Polybar/i3blocks/Conky/MATE/LXQt snippets — all with pause/resume, all polling at most every 30s with a tiny bash command (~0.05% duty cycle, no Python on the poll path)
+- **Standalone binaries for Windows/macOS** — PyInstaller builds attached to every GitHub release (counter + tray/menu-bar + CLI), so no Python install is needed; the installers fetch them automatically and fall back to the Python files if the download fails (see [packaging/](packaging/))
 - **Very light** — event-driven (0% CPU idle), one tiny disk write per 2s max while typing, systemd-capped at 32 MB RAM / 5% CPU
 - **Desktop- and OS-agnostic core** — the counting logic lives in `src/counter_core.py`; Linux reads kernel input via `libinput` (Wayland vs X11 and KDE vs XFCE do not matter), Windows uses low-level hooks, macOS uses a listen-only `CGEventTap` — same totals, same JSON everywhere
 - **Pause anytime** — stop counting for passwords or private typing with one click/command
@@ -194,7 +204,8 @@ under 2.5s, at least 5s and 3 words).
 | `wordcount toggle` | Pause if running, resume if paused (panel click actions) |
 | `wordcount status` | Service status + today |
 
-On Windows/macOS the shared Python CLI (`ports/wordcount.py`)
+On Windows/macOS the shared CLI (`ports/wordcount.py`, shipped
+as `wordcount.exe` / `wordcount` in the binary install)
 covers today/week/month/json/history-json/panel/pause/resume/toggle.
 
 ### Configuration
@@ -267,8 +278,10 @@ one:
   [widgets/waybar/](widgets/waybar/), [widgets/polybar/](widgets/polybar/),
   [widgets/i3blocks/](widgets/i3blocks/), [widgets/conky/](widgets/conky/),
   [widgets/mate-lxqt/](widgets/mate-lxqt/)
-- **Windows / macOS** — optional tray / menu-bar companions
-  (`windows/tray.py`, `macos/menubar.py`), not installed by default
+- **Windows / macOS** — tray / menu-bar companions
+  (`windows/tray.py`, `macos/menubar.py`), installed by default
+  alongside the counter (as `keyount-tray.exe` /
+  `keyount-menubar` in the binary install)
 
 ## Similar projects
 
@@ -341,7 +354,7 @@ make bench-quick # small benchmark smoke test (also run in CI)
 make install     # same as ./install.sh
 ```
 
-The suite (75 Python tests + shell tests) feeds sample `libinput`
+The suite (80 Python tests + shell tests) feeds sample `libinput`
 lines into the counter's `--selftest` mode, runs the live counter
 end-to-end against a fake `libinput` shim (config, pause,
 permissions, corrupted files, SIGTERM), unit-tests the shared
@@ -363,6 +376,7 @@ widgets/    KDE plasmoid, GNOME extension, Cinnamon applet,
             XFCE/Waybar/Polybar/i3blocks/Conky/MATE/LXQt snippets
 scripts/    install-widgets.sh (desktop auto-detect)
 systemd/    user service unit
+packaging/  PyInstaller standalone-binary builds (build.py)
 tests/      unittest + shell tests
 benchmarks/ bench.py
 ```

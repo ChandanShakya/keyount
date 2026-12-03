@@ -1,37 +1,42 @@
 ---
-title: macOS menu bar (optional)
-description: Optional menu-bar companion for the macOS port.
+title: macOS menu bar
+description: Menu-bar companion for the macOS port, installed by default.
 ---
 
-The macOS port works headless out of the box (LaunchAgent +
-CLI). An optional menu-bar companion, `macos/menubar.py`, shows
+The macOS install includes a menu-bar companion,
+`keyount-menubar`, loaded via its own LaunchAgent
+(`com.chandan.keyount.menubar`) alongside the counter. It shows
 ⌨ + today's words in the menu bar, with stats and Pause/Resume
-in the menu. It is **not installed by default** and needs the
-`rumps` package.
+in the menu. No Python is needed — it ships inside the
+standalone binary download.
 
 :::note
-Like the macOS event-tap layer itself, the menu-bar script has
-not yet been live-tested on real Mac hardware by the maintainer.
+Like the macOS event-tap layer itself, the menu-bar app has not
+yet been live-tested on real Mac hardware by the maintainer.
 :::
-
-## Setup
-
-After the normal [macOS install](/getting-started/install/)
-(including the Input Monitoring permission):
-
-```bash
-pip install rumps
-cp macos/menubar.py ~/.local/bin/
-python3 ~/.local/bin/menubar.py
-```
 
 ## Daily use
 
 Check stats any time with:
 
 ```bash
-python3 ~/.local/bin/wordcount.py today
+~/.local/bin/wordcount today
 ```
 
 If counts stay 0, it is almost always the Input Monitoring
 permission — see [Troubleshooting](/guides/troubleshooting/).
+
+## Python fallback install
+
+If the binary download failed during install (e.g. on an Intel
+Mac), the installer fell back to the Python files. In that mode
+the menu bar is `macos/menubar.py` and needs the `rumps`
+package:
+
+```bash
+pip install rumps
+python3 ~/.local/bin/menubar.py
+```
+
+Re-running the installer after installing it loads the
+menu-bar LaunchAgent automatically.

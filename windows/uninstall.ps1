@@ -2,8 +2,9 @@
 .SYNOPSIS
   Remove Keyount (Windows port).
 .DESCRIPTION
-  Stops and deletes the logon scheduled task and removes the
-  installed scripts. Your daily totals are kept unless you pass
+  Stops and deletes the logon scheduled tasks (counter + tray)
+  and removes the installed files (standalone binaries and/or
+  Python scripts). Your daily totals are kept unless you pass
   -Purge. Cleans up both the current (keyount) and pre-rebrand
   (local-wordcounter) identifiers. Safe to re-run.
   From a clone:  powershell -ExecutionPolicy Bypass -File windows\uninstall.ps1 [-Purge]
@@ -20,16 +21,22 @@ $InstallDirs = @(
 )
 $DataDir = Join-Path $env:USERPROFILE ".local\share\keyount"
 $OldDataDir = Join-Path $env:USERPROFILE ".local\share\local-wordcounter"
-$TaskNames = @("Keyount", "LocalWordCounter")
+$TaskNames = @("Keyount", "Keyount Tray", "LocalWordCounter")
 
 foreach ($tn in $TaskNames) {
     schtasks /End /TN $tn 2>$null | Out-Null
     schtasks /Delete /TN $tn /F 2>$null | Out-Null
 }
 
+# Stop standalone-binary processes started outside the tasks, if any.
+foreach ($procName in @("keyount.exe", "keyount-tray.exe", "wordcount.exe")) {
+    Get-Process -Name ([System.IO.Path]::GetFileNameWithoutExtension($procName)) -ErrorAction SilentlyContinue |
+        Stop-Process -Force -ErrorAction SilentlyContinue
+}
+
 # Stop a counter started outside the task, if any.
 Get-CimInstance Win32_Process -Filter "Name = 'pythonw.exe'" -ErrorAction SilentlyContinue |
-    Where-Object { $_.CommandLine -like "*counter_win.py*" } |
+    Where-Object { $_.CommandLine -like "*counter_win.py*" -or $_.CommandLine -like "*tray.py*" } |
     ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }
 
 foreach ($dir in $InstallDirs) {

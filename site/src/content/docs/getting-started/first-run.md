@@ -19,13 +19,15 @@ wordcount today
 On Windows:
 
 ```powershell
-python "$env:LOCALAPPDATA\keyount\wordcount.py" today
+& "$env:LOCALAPPDATA\keyount\wordcount.exe" today
+# Python fallback install: python "$env:LOCALAPPDATA\keyount\wordcount.py" today
 ```
 
 On macOS:
 
 ```bash
-python3 ~/.local/bin/wordcount.py today
+~/.local/bin/wordcount today
+# Python fallback install: python3 ~/.local/bin/wordcount.py today
 ```
 
 If counts stay 0, see [Troubleshooting](/guides/troubleshooting/).

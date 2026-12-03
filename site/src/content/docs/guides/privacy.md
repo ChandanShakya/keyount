@@ -68,10 +68,11 @@ one-liner install; the installed counter never touches the network.
   (short, stdlib-only) before whitelisting it.
 - **macOS:** the counter needs the **Input Monitoring**
   permission (System Settings → Privacy & Security). That grant
-  lets the Python process observe key events system-wide, so only
-  grant it to the exact Python binary you run the counter with,
-  and revoke it if you uninstall. The event tap is listen-only
-  and cannot block or alter input.
+  lets the counter process observe key events system-wide, so
+  only grant it to the exact binary you run the counter with
+  (the standalone `keyount` binary, or your Python in the
+  fallback install), and revoke it if you uninstall. The event
+  tap is listen-only and cannot block or alter input.
 
 ## Reporting a vulnerability
 

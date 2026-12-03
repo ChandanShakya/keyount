@@ -80,14 +80,16 @@ The Windows and macOS ports share the exact counting core measured
 above (`src/counter_core.py`), the same event-driven design (hook /
 event-tap callbacks, no polling), and the same 2s save throttle —
 so per-event cost is the same few-microseconds state machine plus
-one OS callback. The numbers in this file are Linux-measured; the
-ports have not been benchmarked on Windows/macOS hardware yet.
-The optional tray/menu-bar companions poll the day file every 30s
-and are not part of the counter's resource profile.
+one OS callback. The standalone PyInstaller binaries run the same
+code (plus a one-time ~1s unpack at process start). The numbers in
+this file are Linux-measured; the ports have not been benchmarked
+on Windows/macOS hardware yet. The tray/menu-bar companions
+(installed by default on Windows/macOS) poll the day file every
+30s and are not part of the counter's resource profile.
 
 ## Testing
 
-Benchmarks complement the test suite (`make test`): 75 Python tests
+Benchmarks complement the test suite (`make test`): 80 Python tests
 (unit + edge cases + fake-libinput integration + static checks +
 shared-core and Windows/macOS keymap tests) plus shell tests for
 the CLI, all runnable without a keyboard, desktop, or systemd. CI

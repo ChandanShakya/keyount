@@ -27,8 +27,10 @@ Approximations vs the Linux libinput version:
 Resource use: event-driven message loop, 0% CPU when idle, one
 tiny disk write per 2s max while typing (counter_core throttle).
 
-Requires Python 3.10+ (python.org build). Run with pythonw.exe for
-no console window. See windows/README.md.
+Runs as the standalone keyount.exe (PyInstaller build — no Python
+needed) or, in the Python fallback install, with Python 3.10+
+(python.org build) under pythonw.exe for no console window.
+See windows/README.md and packaging/README.md.
 """
 import os
 import sys

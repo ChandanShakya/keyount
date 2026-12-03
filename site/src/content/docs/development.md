@@ -18,7 +18,7 @@ make bench-quick # small benchmark smoke test (also run in CI)
 make install     # same as ./install.sh
 ```
 
-The suite (75 Python tests + shell tests) feeds sample `libinput`
+The suite (80 Python tests + shell tests) feeds sample `libinput`
 lines into the counter's `--selftest` mode, runs the live counter
 end-to-end against a fake `libinput` shim (config, pause,
 permissions, corrupted files, SIGTERM), unit-tests the shared
@@ -40,6 +40,7 @@ widgets/    KDE plasmoid, GNOME extension, Cinnamon applet,
             XFCE/Waybar/Polybar/i3blocks/Conky/MATE/LXQt snippets
 scripts/    install-widgets.sh (desktop auto-detect)
 systemd/    user service unit
+packaging/  PyInstaller standalone-binary builds (build.py)
 tests/      unittest + shell tests
 benchmarks/ bench.py
 site/       this documentation site (Astro + Starlight)

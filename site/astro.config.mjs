@@ -52,8 +52,8 @@ export default defineConfig({
 							label: 'Waybar, Polybar, i3blocks, Conky, MATE/LXQt',
 							slug: 'widgets/bars-and-snippets',
 						},
-						{ label: 'Windows tray (optional)', slug: 'widgets/windows-tray' },
-						{ label: 'macOS menu bar (optional)', slug: 'widgets/macos-menubar' },
+						{ label: 'Windows tray', slug: 'widgets/windows-tray' },
+						{ label: 'macOS menu bar', slug: 'widgets/macos-menubar' },
 					],
 				},
 				{

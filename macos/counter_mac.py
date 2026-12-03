@@ -29,7 +29,9 @@ Approximations vs the Linux libinput version:
 Resource use: event-driven run loop, 0% CPU when idle, one tiny
 disk write per 2s max while typing (counter_core throttle).
 
-Requires Python 3.10+. See macos/README.md.
+Runs as the standalone `keyount` binary (PyInstaller build — no
+Python needed) or, in the Python fallback install, with Python
+3.10+. See macos/README.md and packaging/README.md.
 """
 import os
 import sys

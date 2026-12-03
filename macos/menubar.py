@@ -1,10 +1,13 @@
 #!/usr/bin/env python3
 """
-OPTIONAL menu-bar companion for the macOS port.
+Menu-bar companion for the macOS port.
 
-NOT installed by default and NOT part of the stdlib-only core:
-requires the third-party package rumps (`pip install rumps`).
-The counter itself (counter_mac.py) never needs it.
+Installed by default alongside the counter: as `keyount-menubar`
+in the standalone-binary install, or as this script in the
+Python fallback install (where it needs the third-party package
+rumps — `pip install rumps`; the counter itself never needs it).
+macos/install.sh loads it via its own LaunchAgent
+(com.chandan.keyount.menubar).
 
 Shows ⌨ + today's words in the menu bar; menu offers stats,
 Pause/Resume, and Quit. It only reads the same local JSON files
@@ -12,8 +15,6 @@ the counter writes — no network, no key access.
 
 Run it manually (from the install dir):
     python3 menubar.py
-It is intentionally not part of the LaunchAgent; add it to Login
-Items yourself if you want it always.
 """
 import json
 import subprocess
@@ -32,8 +33,13 @@ except ImportError:
 
 DATA_DIR = Path.home() / ".local" / "share" / "keyount"
 PAUSE_FILE = DATA_DIR / "PAUSED"
-HERE = Path(__file__).resolve().parent
-WORDCOUNT = HERE / "wordcount.py"
+# When frozen (PyInstaller onefile), __file__ points into a temp
+# unpack dir — the real install dir is where the binary lives.
+HERE = (Path(sys.executable).resolve().parent
+        if getattr(sys, "frozen", False)
+        else Path(__file__).resolve().parent)
+WORDCOUNT_BIN = HERE / "wordcount"
+WORDCOUNT_PY = HERE / "wordcount.py"
 
 
 def today_data():
@@ -72,8 +78,13 @@ class WordCounterApp(rumps.App):
         self.toggle_item.title = "Resume" if paused else "Pause"
 
     def toggle(self, _sender):
-        subprocess.Popen([sys.executable, str(WORDCOUNT), "toggle"],
-                         stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        # Binary install: sibling wordcount binary. Python
+        # install: run wordcount.py with this interpreter.
+        if WORDCOUNT_BIN.exists():
+            cmd = [str(WORDCOUNT_BIN), "toggle"]
+        else:
+            cmd = [sys.executable, str(WORDCOUNT_PY), "toggle"]
+        subprocess.Popen(cmd, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
         rumps.Timer(lambda _: self.refresh(None), 0.3).start()
 
 

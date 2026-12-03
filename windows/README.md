@@ -13,56 +13,68 @@ code**.
 ## Requirements
 
 - Windows 10/11
-- Python 3.10+ from [python.org](https://www.python.org) — tick
+- Nothing else for the default install: the installer downloads
+  **standalone binaries** (`keyount.exe`, `keyount-tray.exe`,
+  `wordcount.exe`) from the latest GitHub release — no Python
+  needed.
+- Only the fallback install (used automatically if the binary
+  download fails) needs Python 3.10+ from
+  [python.org](https://www.python.org) — tick
   **"Add python.exe to PATH"** in the installer (the Microsoft
   Store build also works, but python.org is smoother for
-  scheduled tasks)
-
-No pip packages needed for the counter or CLI (standard library
-only). The optional tray companion needs `pystray` + `Pillow`.
+  scheduled tasks). In fallback mode the tray additionally needs
+  `pystray` + `Pillow` (`pip install pystray Pillow`).
 
 ## Install
 
-From the repo root in PowerShell:
+One command in PowerShell (no clone needed):
+
+```powershell
+irm https://raw.githubusercontent.com/ChandanShakya/keyount/main/windows/install.ps1 | iex
+```
+
+Or from a clone, from the repo root:
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File windows\install.ps1
 ```
 
-This copies `counter_win.py`, `counter_core.py`, and
-`wordcount.py` to `%LOCALAPPDATA%\keyount`, registers a
-logon scheduled task (`Keyount`, runs as you, no admin),
-and starts the counter.
+This downloads `keyount-windows-x64.zip` from the latest GitHub
+release into `%LOCALAPPDATA%\keyount`, registers two logon
+scheduled tasks (`Keyount` + `Keyount Tray`, run as you, no
+admin), and starts both. If the download fails, it falls back to
+copying/downloading `counter_win.py`, `counter_core.py`,
+`wordcount.py`, and `tray.py` and running them with `pythonw`
+(the tray task is then only registered if `pystray`/`Pillow` are
+importable).
 
 Verify (type a few words first, wait ~2s):
 
 ```powershell
+& "$env:LOCALAPPDATA\keyount\wordcount.exe" today
+# Python fallback install instead:
 python "$env:LOCALAPPDATA\keyount\wordcount.py" today
 ```
 
 ## Usage
 
 ```powershell
-python "$env:LOCALAPPDATA\keyount\wordcount.py" today
-python "$env:LOCALAPPDATA\keyount\wordcount.py" week
-python "$env:LOCALAPPDATA\keyount\wordcount.py" month
-python "$env:LOCALAPPDATA\keyount\wordcount.py" pause    # before passwords
-python "$env:LOCALAPPDATA\keyount\wordcount.py" resume
-python "$env:LOCALAPPDATA\keyount\wordcount.py" toggle
+& "$env:LOCALAPPDATA\keyount\wordcount.exe" today
+& "$env:LOCALAPPDATA\keyount\wordcount.exe" week
+& "$env:LOCALAPPDATA\keyount\wordcount.exe" month
+& "$env:LOCALAPPDATA\keyount\wordcount.exe" pause    # before passwords
+& "$env:LOCALAPPDATA\keyount\wordcount.exe" resume
+& "$env:LOCALAPPDATA\keyount\wordcount.exe" toggle
 ```
 
-Tip: add `%LOCALAPPDATA%\keyount` to your PATH or make a
-`wordcount.cmd` shim if you want the short name.
+(Python fallback install: use `python "...\wordcount.py"` with
+the same arguments.)
 
-Optional tray icon (not installed by default):
+Tip: add `%LOCALAPPDATA%\keyount` to your PATH if you want the
+short `wordcount` name.
 
-```powershell
-pip install pystray Pillow
-pythonw "$env:LOCALAPPDATA\keyount\tray.py"
-```
-
-(copy `windows\tray.py` there first; it shows today's words in the
-tooltip with Pause/Resume in the menu.)
+The tray icon is installed and started by default: it shows
+today's words in the tooltip with Pause/Resume in the menu.
 
 ## How it works
 
@@ -86,10 +98,12 @@ Config keys are identical to Linux: `daily_goal_words`,
 ## Resource use
 
 Event-driven message loop: 0% CPU when idle, one tiny disk write
-per 2s max while typing. The counter is a single `pythonw`
-process (~15 MB RAM typical for CPython). There is no systemd-style
-hard cap on Windows; Task Scheduler runs it at normal priority —
-lower it in Task Scheduler if you want.
+per 2s max while typing. The counter is a single process
+(`keyount.exe`, or `pythonw` in the fallback install; ~15 MB RAM
+typical for CPython). The tray polls the day file every 30s.
+There is no systemd-style hard cap on Windows; Task Scheduler
+runs it at normal priority — lower it in Task Scheduler if you
+want.
 
 ## Privacy
 
@@ -102,9 +116,12 @@ lower it in Task Scheduler if you want.
 
 - **Antivirus flags the counter:** low-level keyboard hooks are
   also used by keyloggers, so some AVs are suspicious of any
-  process installing one. This script only counts and is short
-  enough to audit; whitelist `pythonw.exe` + the install folder if
-  your AV quarantines it.
+  process installing one — and unsigned PyInstaller executables
+  (`keyount.exe`) are a common false-positive trigger on their
+  own. This code only counts and is short enough to audit;
+  whitelist the install folder (`%LOCALAPPDATA%\keyount`) if your
+  AV quarantines it, or use the Python fallback install. See
+  [packaging/README.md](../packaging/README.md).
 - **Counts stay 0:** is the task running? Task Scheduler →
   `Keyount` → Run. Also check you are not paused
   (`wordcount.py today` prints `PAUSED`).

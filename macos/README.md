@@ -13,34 +13,46 @@ code**.
 ## Requirements
 
 - macOS 12+ (Monterey or newer recommended)
-- Python 3.10+ (python.org or Homebrew; the counter uses only the
-  standard library — ctypes against CoreGraphics/CoreFoundation)
-
-No pip packages needed for the counter or CLI. The optional
-menu-bar companion needs `rumps`.
+- Nothing else for the default install: the installer downloads
+  **standalone binaries** (`keyount`, `keyount-menubar`,
+  `wordcount`) from the latest GitHub release — no Python needed.
+  (The release binary is Apple Silicon/arm64.)
+- Only the fallback install (used automatically if the binary
+  download fails, e.g. on Intel Macs) needs Python 3.10+
+  (python.org or Homebrew; the counter uses only the standard
+  library — ctypes against CoreGraphics/CoreFoundation). In
+  fallback mode the menu bar additionally needs `rumps`
+  (`pip install rumps`).
 
 ## Install
 
-From the repo root:
+One command (no clone needed):
 
 ```bash
-bash macos/install.sh
+curl -fsSL https://raw.githubusercontent.com/ChandanShakya/keyount/main/macos/install.sh | bash
 ```
 
-This copies `counter_mac.py`, `counter_core.py`, and
-`wordcount.py` to `~/.local/bin`, writes a LaunchAgent
-(`~/Library/LaunchAgents/com.chandan.keyount.plist`,
-RunAtLoad + KeepAlive, Nice 10), and loads it.
+Or from a clone, from the repo root: `bash macos/install.sh`
+
+This downloads `keyount-macos-arm64.zip` from the latest GitHub
+release into `~/.local/bin`, writes two LaunchAgents
+(`~/Library/LaunchAgents/com.chandan.keyount.plist` for the
+counter, RunAtLoad + KeepAlive, Nice 10; and
+`com.chandan.keyount.menubar.plist` for the menu bar), and loads
+both. If the download fails, it falls back to copying/downloading
+`counter_mac.py`, `counter_core.py`, `wordcount.py`, and
+`menubar.py` and running them with `python3` (the menu-bar agent
+is then only loaded if `rumps` is importable).
 
 ### Grant Input Monitoring permission (required, one time)
 
 macOS withholds key events from event taps until you allow it:
 
 1. Open **System Settings → Privacy & Security → Input Monitoring**
-2. Enable the entry for your Python — if none is listed, click
-   **+** and add the `python3` binary the installer printed
-   (e.g. `/opt/homebrew/bin/python3` or
-   `/Library/Frameworks/Python.framework/.../python3`)
+2. Enable the entry for the `keyount` binary
+   (`~/.local/bin/keyount`) — if none is listed, click **+** and
+   add it. (Python fallback install: enable your `python3`
+   binary instead, e.g. `/opt/homebrew/bin/python3`.)
 3. Restart the agent so it picks up the permission:
 
    ```bash
@@ -50,29 +62,27 @@ macOS withholds key events from event taps until you allow it:
 Verify (type a few words first, wait ~2s):
 
 ```bash
+~/.local/bin/wordcount today
+# Python fallback install instead:
 python3 ~/.local/bin/wordcount.py today
 ```
 
 ## Usage
 
 ```bash
-python3 ~/.local/bin/wordcount.py today
-python3 ~/.local/bin/wordcount.py week
-python3 ~/.local/bin/wordcount.py month
-python3 ~/.local/bin/wordcount.py pause    # before passwords
-python3 ~/.local/bin/wordcount.py resume
-python3 ~/.local/bin/wordcount.py toggle
+~/.local/bin/wordcount today
+~/.local/bin/wordcount week
+~/.local/bin/wordcount month
+~/.local/bin/wordcount pause    # before passwords
+~/.local/bin/wordcount resume
+~/.local/bin/wordcount toggle
 ```
 
-Optional menu-bar app (not installed by default):
+(Python fallback install: use `python3 ~/.local/bin/wordcount.py`
+with the same arguments.)
 
-```bash
-pip install rumps
-cp macos/menubar.py ~/.local/bin/
-python3 ~/.local/bin/menubar.py
-```
-
-(shows ⌨ + today's words, with stats and Pause/Resume in the menu.)
+The menu-bar app is installed and loaded by default: it shows
+⌨ + today's words, with stats and Pause/Resume in the menu.
 
 ## How it works
 
@@ -96,8 +106,9 @@ Config keys are identical to Linux: `daily_goal_words`,
 ## Resource use
 
 Event-driven run loop: 0% CPU when idle, one tiny disk write per
-2s max while typing. Single `python3` process (~15 MB RAM
-typical), LaunchAgent `Nice=10`.
+2s max while typing. Single process (`keyount` binary, or
+`python3` in the fallback install; ~15 MB RAM typical),
+LaunchAgent `Nice=10`. The menu bar polls the day file every 30s.
 
 ## Privacy
 
@@ -115,7 +126,8 @@ typical), LaunchAgent `Nice=10`.
   failure prints instructions there. Also confirm the agent is
   running: `launchctl list | grep keyount`.
 - **Permission granted but still 0:** the permission is tied to
-  the exact Python binary. If you switch Pythons (e.g. Homebrew
+  the exact binary. If you switch between the standalone binary
+  and a Python install (or switch Pythons, e.g. Homebrew
   upgrades), re-add the new binary and `launchctl kickstart -k`.
 - **Non-US layouts:** keycodes are ANSI positions; letters/digits
   map correctly on most layouts, punctuation may differ.

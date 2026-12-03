@@ -5,8 +5,9 @@ description: The full wordcount CLI reference.
 
 The `wordcount` CLI reads the daily JSON files and controls the
 counter. On Linux it is installed to `~/.local/bin/wordcount`;
-on Windows/macOS the shared Python CLI (`ports/wordcount.py`)
-covers the core subset noted below.
+on Windows/macOS the shared CLI (`ports/wordcount.py`, shipped
+as `wordcount.exe` / `wordcount` in the binary install) covers
+the core subset noted below.
 
 | Command | What it does |
 | --- | --- |
@@ -31,15 +32,17 @@ covers the core subset noted below.
 | `wordcount toggle` | Pause if running, resume if paused (panel click actions) |
 | `wordcount status` | Service status + today |
 
-**Windows/macOS subset:** the shared Python CLI covers
+**Windows/macOS subset:** the shared CLI covers
 today/week/month/json/history-json/panel/pause/resume/toggle:
 
 ```powershell
-python "$env:LOCALAPPDATA\keyount\wordcount.py" today
+& "$env:LOCALAPPDATA\keyount\wordcount.exe" today
+# Python fallback install: python "$env:LOCALAPPDATA\keyount\wordcount.py" today
 ```
 
 ```bash
-python3 ~/.local/bin/wordcount.py today
+~/.local/bin/wordcount today
+# Python fallback install: python3 ~/.local/bin/wordcount.py today
 ```
 
 ## Notes

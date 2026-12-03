@@ -55,19 +55,22 @@ External keyboards need no config — libinput sees all keyboards.
 ## Windows: antivirus flags the counter
 
 Low-level keyboard hooks are also used by keyloggers, so some
-AVs are suspicious of any process installing one. This script
-only counts and is short enough to audit; whitelist
-`pythonw.exe` + the install folder if your AV quarantines it.
+AVs are suspicious of any process installing one — and unsigned
+PyInstaller executables (`keyount.exe`) are a common
+false-positive trigger on their own. This code only counts and
+is short enough to audit; whitelist the install folder
+(`%LOCALAPPDATA%\keyount`) if your AV quarantines it, or use the
+Python fallback install.
 
 ## Windows: counts stay 0
 
 Is the task running? Task Scheduler → `Keyount` → Run.
-Also check you are not paused (`wordcount.py today` prints
-`PAUSED`).
+Also check you are not paused (`wordcount.exe today` prints
+`PAUSED`; Python fallback: `wordcount.py today`).
 
-`pythonw.exe` = no console window (used by the task). Use
-`python.exe` in a terminal when debugging so errors are visible:
-`python counter_win.py`.
+In the Python fallback install, `pythonw.exe` = no console
+window (used by the task). Use `python.exe` in a terminal when
+debugging so errors are visible: `python counter_win.py`.
 
 Note: holding a key counts repeatedly (each `WM_KEYDOWN`). The
 Linux libinput version counts physical presses; totals are
@@ -84,8 +87,9 @@ launchctl list | grep keyount
 ```
 
 Permission granted but still 0? The permission is tied to the
-exact Python binary. If you switch Pythons (e.g. Homebrew
-upgrades), re-add the new binary and restart the agent:
+exact binary. If you switch between the standalone binary and a
+Python install (or switch Pythons, e.g. Homebrew upgrades),
+re-add the new binary and restart the agent:
 
 ```bash
 launchctl kickstart -k gui/$(id -u)/com.chandan.keyount

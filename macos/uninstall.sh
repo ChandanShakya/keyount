@@ -14,12 +14,15 @@ DATA_DIR="${HOME}/.local/share/keyount"
 OLD_DATA_DIR="${HOME}/.local/share/local-wordcounter"
 AGENT_DIR="${HOME}/Library/LaunchAgents"
 
-for label in com.chandan.keyount com.chandan.localwordcounter; do
+for label in com.chandan.keyount com.chandan.keyount.menubar com.chandan.localwordcounter; do
   plist="${AGENT_DIR}/${label}.plist"
   launchctl unload "$plist" 2>/dev/null || true
   rm -f "$plist"
 done
-rm -f "$BIN_DIR/counter_mac.py" "$BIN_DIR/counter_core.py" "$BIN_DIR/wordcount.py"
+# Standalone binaries + Python-mode files
+rm -f "$BIN_DIR/keyount" "$BIN_DIR/keyount-menubar" "$BIN_DIR/wordcount" \
+      "$BIN_DIR/counter_mac.py" "$BIN_DIR/counter_core.py" \
+      "$BIN_DIR/wordcount.py" "$BIN_DIR/menubar.py"
 
 if [[ "${1:-}" == "--purge" ]]; then
   rm -rf "$DATA_DIR" "$OLD_DATA_DIR"
@@ -27,5 +30,5 @@ if [[ "${1:-}" == "--purge" ]]; then
 else
   echo "Removed. Your totals are kept in $DATA_DIR (use --purge to delete them)."
 fi
-echo "Optional: remove the Python entry under System Settings ->"
+echo "Optional: remove the keyount/Python entry under System Settings ->"
 echo "Privacy & Security -> Input Monitoring if you no longer need it."
