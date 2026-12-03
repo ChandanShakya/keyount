@@ -5,6 +5,17 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.4.2] - 2026-12-03
+
+### Added
+- Report opens in its own app-style window (Edge/Chrome `--app`
+  mode) from the Windows tray instead of a browser tab; left-click
+  on the tray icon opens the report directly (right-click keeps
+  the menu).
+- Report page has a Refresh button and auto-reloads every 30s;
+  the tray/menu-bar app regenerates report.html on the same cycle,
+  so an open report window stays current without reopening.
+
 ## [2.4.1] - 2026-12-03
 
 ### Changed
