@@ -195,7 +195,7 @@ PlasmoidItem {
     }
 
     compactRepresentation: Item {
-        implicitWidth: row.implicitWidth + Kirigami.Units.smallSpacing * 2
+        implicitWidth: row.implicitWidth + Kirigami.Units.smallSpacing
         implicitHeight: row.implicitHeight
 
         RowLayout {
@@ -318,16 +318,25 @@ PlasmoidItem {
                         PC3.Button { text: "7d"; checkable: true; checked: root.chartView === 2; onClicked: root.chartView = 2 }
                         PC3.Button { text: "30d"; checkable: true; checked: root.chartView === 3; onClicked: root.chartView = 3 }
                     }
-                    RowLayout {
+                    // Bars are positioned manually (not via RowLayout):
+                    // layout-managed `height` bindings get overridden
+                    // by the layout, which flattened every bar to the
+                    // 3px minimum.
+                    Item {
+                        id: chartArea
                         Layout.fillWidth: true
                         Layout.fillHeight: true
-                        spacing: 2
+                        readonly property real barSpacing: 2
+                        readonly property real barWidth: root.chartData.length
+                            ? Math.max(2, (width - barSpacing * (root.chartData.length - 1)) / root.chartData.length)
+                            : 2
                         Repeater {
                             model: root.chartData
                             delegate: Rectangle {
-                                Layout.fillWidth: true
-                                Layout.alignment: Qt.AlignBottom
-                                height: Math.max(3, parent.height * modelData / root.chartMax)
+                                x: index * (chartArea.barWidth + chartArea.barSpacing)
+                                width: chartArea.barWidth
+                                height: Math.max(3, chartArea.height * modelData / root.chartMax)
+                                y: chartArea.height - height
                                 radius: 2
                                 color: Kirigami.Theme.highlightColor
                                 opacity: (root.chartView === 0 ? index === new Date().getHours() : index === root.chartData.length - 1) ? 1.0 : 0.5
