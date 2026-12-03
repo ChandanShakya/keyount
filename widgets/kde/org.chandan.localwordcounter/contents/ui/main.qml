@@ -32,6 +32,22 @@ PlasmoidItem {
     readonly property string resumeCmd: "$HOME/.local/bin/wordcount resume"
     readonly property string pauseCheckCmd: "test -f $HOME/.local/share/local-wordcounter/PAUSED && echo paused || echo running"
 
+    function applyJson(data) {
+        try {
+            const d = JSON.parse(String(data.stdout ?? "{}"))
+            root.day = d.date ?? ""
+            root.words = d.words ?? 0
+            root.keys = d.keys ?? 0
+            root.chars = d.chars ?? 0
+            root.backspaces = d.backspaces ?? 0
+            root.clicks = d.mouse_clicks ?? 0
+            root.activeSeconds = d.active_seconds ?? 0
+            root.bestBurstWpm = d.best_burst_wpm ?? 0
+        } catch (e) {
+            // No data yet today: keep zeros.
+        }
+    }
+
     // Plasma 6: DataSource lives in org.kde.plasma.plasma5support.
     Plasma5Support.DataSource {
         id: runner
@@ -51,21 +67,29 @@ PlasmoidItem {
         engine: "executable"
         interval: 30000
         connectedSources: [root.jsonCmd]
+        onNewData: (source, data) => root.applyJson(data)
+    }
+
+    // One-shot source for the Refresh button / popup open. A dedicated
+    // source that disconnects after each run guarantees a fresh command
+    // execution per click (disconnect+reconnect on the interval source
+    // can be coalesced by the engine and serve stale data).
+    Plasma5Support.DataSource {
+        id: manual
+        engine: "executable"
+        connectedSources: []
         onNewData: (source, data) => {
-            try {
-                const d = JSON.parse(String(data.stdout ?? "{}"))
-                root.day = d.date ?? ""
-                root.words = d.words ?? 0
-                root.keys = d.keys ?? 0
-                root.chars = d.chars ?? 0
-                root.backspaces = d.backspaces ?? 0
-                root.clicks = d.mouse_clicks ?? 0
-                root.activeSeconds = d.active_seconds ?? 0
-                root.bestBurstWpm = d.best_burst_wpm ?? 0
-            } catch (e) {
-                // No data yet today: keep zeros.
-            }
+            disconnectSource(source)
+            root.applyJson(data)
         }
+        function exec(cmd) {
+            disconnectSource(cmd)
+            connectSource(cmd)
+        }
+    }
+
+    onExpandedChanged: {
+        if (expanded) manual.exec(root.jsonCmd)
     }
 
     Plasma5Support.DataSource {
@@ -169,10 +193,7 @@ PlasmoidItem {
                 }
                 PC3.Button {
                     text: "Refresh"
-                    onClicked: {
-                        status.disconnectSource(root.jsonCmd)
-                        status.connectSource(root.jsonCmd)
-                    }
+                    onClicked: manual.exec(root.jsonCmd)
                 }
             }
             Item { Layout.fillHeight: true }

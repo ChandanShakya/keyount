@@ -16,7 +16,11 @@ case "$desktop" in
     # the plasmoid dir already exists, so first install doesn't print a
     # confusing "plugin is not installed" error from a failed upgrade try.
     if [ -d "$HOME/.local/share/plasma/plasmoids/org.chandan.localwordcounter" ]; then
-      kpackagetool6 -t Plasma/Applet -u widgets/kde/org.chandan.localwordcounter
+      # Upgrade; if kpackagetool refuses (same version), remove + install
+      # so QML changes always land.
+      kpackagetool6 -t Plasma/Applet -u widgets/kde/org.chandan.localwordcounter \
+        || { kpackagetool6 -t Plasma/Applet -r org.chandan.localwordcounter \
+             && kpackagetool6 -t Plasma/Applet -i widgets/kde/org.chandan.localwordcounter; }
     else
       kpackagetool6 -t Plasma/Applet -i widgets/kde/org.chandan.localwordcounter
     fi
