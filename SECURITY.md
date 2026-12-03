@@ -51,6 +51,18 @@ grep -Ei 'socket|urllib|requests|curl|wget|http' src/local-wordcounter.py
   even the *count* of those keystrokes recorded.
 - The systemd unit runs as your user (not root) with
   `MemoryMax=32M` and `CPUQuota=5%`.
+- **Windows port:** the counter installs low-level keyboard/mouse
+  hooks (`WH_KEYBOARD_LL` / `WH_MOUSE_LL`) — the same mechanism
+  keyloggers use, which is why some antivirus products flag any
+  process that installs one. Ours only classifies and counts, and
+  always passes events through. Audit `windows/counter_win.py`
+  (short, stdlib-only) before whitelisting it.
+- **macOS port:** the counter needs the **Input Monitoring**
+  permission (System Settings → Privacy & Security). That grant
+  lets the Python process observe key events system-wide, so only
+  grant it to the exact Python binary you run the counter with,
+  and revoke it if you uninstall. The event tap is listen-only
+  and cannot block or alter input.
 
 ## Supported versions
 

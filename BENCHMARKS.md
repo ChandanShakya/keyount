@@ -74,11 +74,23 @@ hold on much slower hardware; run `make bench` to get your numbers.
   One-time Python startup costs ~30 ms CPU at service start.
 - **Saves:** 0.14 ms, at most once per 2s while typing. Negligible.
 
+## Windows / macOS ports
+
+The Windows and macOS ports share the exact counting core measured
+above (`src/counter_core.py`), the same event-driven design (hook /
+event-tap callbacks, no polling), and the same 2s save throttle —
+so per-event cost is the same few-microseconds state machine plus
+one OS callback. The numbers in this file are Linux-measured; the
+ports have not been benchmarked on Windows/macOS hardware yet.
+The optional tray/menu-bar companions poll the day file every 30s
+and are not part of the counter's resource profile.
+
 ## Testing
 
-Benchmarks complement the test suite (`make test`): 39 Python tests
-(unit + edge cases + fake-libinput integration + static checks)
-plus shell tests for the CLI, all runnable without a keyboard,
-desktop, or systemd. CI additionally runs `make lint`, a
-no-network-code privacy grep, `systemd-analyze verify`, and
-`make bench-quick` as a performance smoke test.
+Benchmarks complement the test suite (`make test`): 75 Python tests
+(unit + edge cases + fake-libinput integration + static checks +
+shared-core and Windows/macOS keymap tests) plus shell tests for
+the CLI, all runnable without a keyboard, desktop, or systemd. CI
+additionally runs `make lint`, a no-network-code privacy grep,
+`systemd-analyze verify`, and `make bench-quick` as a performance
+smoke test.

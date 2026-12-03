@@ -10,7 +10,7 @@ UNIT_DIR="${HOME}/.config/systemd/user"
 systemctl --user disable --now local-wordcounter.service 2>/dev/null || true
 rm -f "$UNIT_DIR/local-wordcounter.service"
 rm -rf "$UNIT_DIR/local-wordcounter.service.d"
-rm -f "$BIN_DIR/local-wordcounter.py" "$BIN_DIR/wordcount"
+rm -f "$BIN_DIR/local-wordcounter.py" "$BIN_DIR/counter_core.py" "$BIN_DIR/wordcount"
 # Remove the sg->newgrp symlink only if we created it (points to newgrp)
 if [ -L "$BIN_DIR/sg" ] && [ "$(readlink "$BIN_DIR/sg")" = "/usr/bin/newgrp" ]; then
   rm -f "$BIN_DIR/sg"

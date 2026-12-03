@@ -85,9 +85,10 @@ fi
 # 3. Install core + CLI + service
 mkdir -p "$BIN_DIR" "$DATA_DIR" "$UNIT_DIR"
 install -m 0755 src/local-wordcounter.py "$BIN_DIR/local-wordcounter.py"
+install -m 0644 src/counter_core.py "$BIN_DIR/counter_core.py"
 install -m 0755 src/wordcount "$BIN_DIR/wordcount"
 install -m 0644 systemd/local-wordcounter.service "$UNIT_DIR/local-wordcounter.service"
-echo "Installed: $BIN_DIR/local-wordcounter.py, $BIN_DIR/wordcount"
+echo "Installed: $BIN_DIR/local-wordcounter.py, $BIN_DIR/counter_core.py, $BIN_DIR/wordcount"
 
 # 4. Enable the user service
 systemctl --user daemon-reload

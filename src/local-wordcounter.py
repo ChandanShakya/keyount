@@ -1,8 +1,15 @@
 #!/usr/bin/env python3
 """
-Local-only word/key counter for KDE Plasma and XFCE (Wayland and X11).
-Works on CachyOS/Arch and Debian — it reads kernel input via libinput,
-so the desktop environment and display server do not matter.
+Local-only word/key counter for Linux (KDE Plasma, XFCE, GNOME,
+Cinnamon, tiling WMs — Wayland and X11). Works on CachyOS/Arch and
+Debian — it reads kernel input via libinput, so the desktop
+environment and display server do not matter.
+
+This file is the Linux front-end only: it parses
+`libinput debug-events --show-keycodes` output and feeds classified
+events to the shared counting core in counter_core.py (also used by
+the Windows and macOS ports). All counting, config, pause, and
+saving logic lives there.
 
 Resource use (by design):
 - Event-driven only: blocks waiting for key events, 0% CPU when idle.
@@ -58,20 +65,24 @@ import signal
 import subprocess
 import sys
 import time
-from datetime import date, datetime
-from pathlib import Path
 
-DATA_DIR = Path.home() / ".local" / "share" / "local-wordcounter"
-CONFIG_DIR = Path.home() / ".config" / "local-wordcounter"
-CONFIG_FILE = CONFIG_DIR / "config.json"
-PAUSE_FILE = DATA_DIR / "PAUSED"
-SAVE_INTERVAL = 2.0  # seconds, max one disk write per interval (tiny JSON;
-# 2s keeps the widget Refresh button feeling instant without measurable IO)
-CHECK_INTERVAL = 5.0  # seconds, cache pause/date/config checks
-ACTIVE_GAP = 10.0  # seconds, gaps longer than this are idle, not active
-BURST_GAP = 2.5  # seconds, gaps longer than this end a typing burst
+# counter_core.py ships next to this file (src/ in the repo,
+# ~/.local/bin/ when installed). Make sure it is importable even
+# when this file is loaded via importlib from another directory.
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
-DEFAULT_CONFIG = {"daily_goal_words": 0, "track_mouse": True, "track_heatmap": False}
+from counter_core import (  # noqa: E402
+    CHECK_INTERVAL,
+    CONFIG_DIR,
+    CONFIG_FILE,
+    DATA_DIR,
+    DEFAULT_CONFIG,
+    PAUSE_FILE,
+    SAVE_INTERVAL,
+    Counter as _CoreCounter,
+    empty_day,
+    load_config,
+)
 
 KEY_RE = re.compile(r"\b(KEY_[A-Z0-9_]+)\s+\(\d+\)\s+pressed\b")
 BTN_RE = re.compile(r"\b(BTN_[A-Z0-9_]+)\s+\(\d+\)\s+pressed\b")
@@ -88,128 +99,19 @@ BOUNDARY_KEYS = {
 }
 
 
-def load_config():
-    cfg = dict(DEFAULT_CONFIG)
-    try:
-        if CONFIG_FILE.exists():
-            data = json.loads(CONFIG_FILE.read_text())
-            if isinstance(data, dict):
-                for k in DEFAULT_CONFIG:
-                    if k in data:
-                        cfg[k] = data[k]
-    except Exception:
-        pass
-    return cfg
+def classify_key(key):
+    """Map a libinput KEY_* name to a counter_core category."""
+    if key in WORD_KEYS:
+        return "word"
+    if key in BOUNDARY_KEYS:
+        return "boundary"
+    if key == "KEY_BACKSPACE":
+        return "backspace"
+    return "other"
 
 
-def empty_day(day):
-    return {
-        "date": day,
-        "keys": 0,
-        "words": 0,
-        "chars": 0,
-        "backspaces": 0,
-        "mouse_clicks": 0,
-        "active_seconds": 0,
-        "hourly_words": [0] * 24,
-        "hourly_keys": [0] * 24,
-        "best_burst_wpm": 0,
-    }
-
-
-class Counter:
-    def __init__(self, config=None):
-        self.config = config if config is not None else load_config()
-        self._config_mtime = None
-        self.day = date.today().isoformat()
-        self.data = self._load(self.day)
-        self.in_word = False
-        self.word_len = 0
-        self.dirty = False
-        self.last_save = 0.0
-        self._last_check = 0.0
-        self._paused = False
-        self._last_activity = None  # event-time of last key/mouse event
-        self._active_float = float(self.data.get("active_seconds", 0))
-        self._burst_start = None
-        self._burst_last = None
-        self._burst_words = 0
-        DATA_DIR.mkdir(parents=True, exist_ok=True)
-        try:
-            os.chmod(DATA_DIR, 0o700)
-        except Exception:
-            pass
-
-    def _path(self, day):
-        return DATA_DIR / f"{day}.json"
-
-    def _load(self, day):
-        base = empty_day(day)
-        p = self._path(day)
-        if p.exists():
-            try:
-                d = json.loads(p.read_text())
-                for k in ("keys", "words", "chars", "backspaces", "mouse_clicks", "best_burst_wpm"):
-                    base[k] = int(d.get(k, 0))
-                base["active_seconds"] = int(d.get("active_seconds", 0))
-                for k in ("hourly_words", "hourly_keys"):
-                    v = d.get(k)
-                    if isinstance(v, list) and len(v) == 24:
-                        base[k] = [int(x) for x in v]
-                if isinstance(d.get("heatmap"), dict):
-                    base["heatmap"] = {str(k): int(v) for k, v in d["heatmap"].items()}
-            except Exception:
-                pass
-        return base
-
-    def _reload_config_if_changed(self):
-        try:
-            mtime = CONFIG_FILE.stat().st_mtime if CONFIG_FILE.exists() else None
-        except Exception:
-            mtime = None
-        if mtime != self._config_mtime:
-            self._config_mtime = mtime
-            self.config = load_config()
-
-    def _rollover_if_needed(self):
-        # Cached: only re-check date / pause / config every few seconds.
-        now = time.time()
-        if now - self._last_check < CHECK_INTERVAL:
-            return
-        self._last_check = now
-        self._paused = PAUSE_FILE.exists()
-        self._reload_config_if_changed()
-        today = date.today().isoformat()
-        if today != self.day:
-            self._finish_burst()
-            self.save(force=True)
-            self.day = today
-            self.data = self._load(today)
-            self._active_float = float(self.data.get("active_seconds", 0))
-            self.in_word = False
-            self.word_len = 0
-            self._last_activity = None
-            self._burst_start = None
-            self._burst_last = None
-            self._burst_words = 0
-
-    def save(self, force=False):
-        if not self.dirty and not force:
-            return
-        now = time.time()
-        if not force and now - self.last_save < SAVE_INTERVAL:
-            return
-        self.data["active_seconds"] = int(self._active_float)
-        p = self._path(self.day)
-        tmp = p.with_suffix(".json.tmp")
-        tmp.write_text(json.dumps(self.data, indent=2) + "\n")
-        try:
-            os.chmod(tmp, 0o600)
-        except Exception:
-            pass
-        tmp.replace(p)
-        self.dirty = False
-        self.last_save = now
+class Counter(_CoreCounter):
+    """Linux counter: shared core + libinput line parsing."""
 
     @staticmethod
     def _event_time(line):
@@ -221,93 +123,23 @@ class Counter:
                 pass
         return time.monotonic()
 
-    def _note_activity(self, ev_time):
-        if self._last_activity is not None:
-            gap = ev_time - self._last_activity
-            if 0 <= gap <= ACTIVE_GAP:
-                self._active_float += gap
-                self.data["active_seconds"] = int(self._active_float)
-        self._last_activity = ev_time
-
-    def _finish_burst(self):
-        if self._burst_start is None or self._burst_last is None:
-            return
-        duration = self._burst_last - self._burst_start
-        if duration >= 5.0 and self._burst_words >= 3:
-            wpm = int(round(self._burst_words / (duration / 60.0)))
-            if wpm > int(self.data.get("best_burst_wpm", 0)):
-                self.data["best_burst_wpm"] = wpm
-        self._burst_start = None
-        self._burst_last = None
-        self._burst_words = 0
-
-    def _note_burst_key(self, ev_time, counted_word):
-        if self._burst_last is not None and ev_time - self._burst_last > BURST_GAP:
-            self._finish_burst()
-        if self._burst_start is None:
-            self._burst_start = ev_time
-            self._burst_words = 0
-        self._burst_last = ev_time
-        if counted_word:
-            self._burst_words += 1
-
     def feed_line(self, line, hour=None):
         # Mouse clicks first: POINTER_BUTTON lines contain BTN_*, not KEY_*.
         if "POINTER_BUTTON" in line:
-            bm = BTN_RE.search(line)
-            if not bm:
-                return
-            self._rollover_if_needed()
-            if self._paused or not self.config.get("track_mouse", True):
-                return
-            ev_time = self._event_time(line)
-            self._note_activity(ev_time)
-            self.data["mouse_clicks"] += 1
-            self.dirty = True
-            self.save()
+            if BTN_RE.search(line):
+                self.feed_click(ev_time=self._event_time(line))
             return
 
         m = KEY_RE.search(line)
         if not m:
             return
-        self._rollover_if_needed()
-        if self._paused:
-            return
         key = m.group(1)
-        ev_time = self._event_time(line)
-        if hour is None:
-            hour = datetime.now().hour
-        hour = int(hour) % 24
-        self._note_activity(ev_time)
-        self.data["keys"] += 1
-        self.data["hourly_keys"][hour] += 1
-        if self.config.get("track_heatmap", False):
-            heat = self.data.setdefault("heatmap", {})
-            heat[key] = int(heat.get(key, 0)) + 1
-
-        counted_word = False
-        if key in WORD_KEYS:
-            self.data["chars"] += 1
-            self.in_word = True
-            self.word_len += 1
-        elif key in BOUNDARY_KEYS:
-            if self.in_word and self.word_len > 0:
-                self.data["words"] += 1
-                self.data["hourly_words"][hour] += 1
-                counted_word = True
-            self.in_word = False
-            self.word_len = 0
-        elif key == "KEY_BACKSPACE":
-            self.data["backspaces"] += 1
-            if self.word_len > 0:
-                self.word_len -= 1
-                if self.word_len == 0:
-                    self.in_word = False
-        # All other keys (Shift, Ctrl, Alt, Meta, F-keys, arrows,
-        # Esc, CapsLock, etc.) count as keys only.
-        self._note_burst_key(ev_time, counted_word)
-        self.dirty = True
-        self.save()
+        self.feed_key(
+            classify_key(key),
+            key_name=key,
+            ev_time=self._event_time(line),
+            hour=hour,
+        )
 
 
 def selftest():

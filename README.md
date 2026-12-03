@@ -1,17 +1,21 @@
 # Local Word Counter
 
 ![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)
-![Platform: Linux](https://img.shields.io/badge/platform-Linux-lightgrey.svg)
+![Platform: Linux | Windows | macOS](https://img.shields.io/badge/platform-Linux%20%7C%20Windows%20%7C%20macOS-lightgrey.svg)
 ![KDE Plasma 6](https://img.shields.io/badge/KDE-Plasma%206-1d99f3.svg)
 ![XFCE](https://img.shields.io/badge/XFCE-genmon-2284f2.svg)
 ![Local only](https://img.shields.io/badge/privacy-local--only-green.svg)
 
-Count how many **words and keys you type per day** on Linux — locally,
+Count how many **words and keys you type per day** — locally,
 privately, and without sending anything to the web.
 
-Works on **KDE Plasma (Wayland)** and **XFCE (X11)**, on Arch-based
-distros like CachyOS and on Debian. Comes with a native KDE panel
-widget and an XFCE Generic Monitor widget.
+Works on **Linux** (KDE Plasma/Wayland, XFCE/X11, GNOME, Cinnamon,
+tiling WMs — Arch-based distros like CachyOS and Debian), and now
+also has **Windows** and **macOS** ports sharing the same counting
+core and data format. Comes with a native KDE panel widget and an
+XFCE Generic Monitor widget on Linux; see
+[windows/README.md](windows/README.md) and
+[macos/README.md](macos/README.md) for the ports.
 
 ```text
 $ wordcount today
@@ -31,7 +35,7 @@ Panel:  ⌨ 2,104 (70%)
 - **Optional key heatmap** — per-key press counts (never the sequence), **off by default**, opt-in only
 - **Widgets for every Linux desktop** — native KDE Plasma 6 plasmoid (popup with stat tiles + selectable-range chart), GNOME Shell extension, Cinnamon applet, XFCE genmon item, and Waybar/Polybar/i3blocks/Conky/MATE/LXQt snippets — all with pause/resume, all polling at most every 30s with a tiny bash command (~0.05% duty cycle, no Python on the poll path)
 - **Very light** — event-driven (0% CPU idle), one tiny disk write per 2s max while typing, systemd-capped at 32 MB RAM / 5% CPU
-- **Desktop-agnostic core** — reads kernel input via `libinput`, so Wayland vs X11 and KDE vs XFCE do not matter
+- **Desktop- and OS-agnostic core** — the counting logic lives in `src/counter_core.py`; Linux reads kernel input via `libinput` (Wayland vs X11 and KDE vs XFCE do not matter), Windows uses low-level hooks, macOS uses a listen-only `CGEventTap` — same totals, same JSON everywhere
 - **Pause anytime** — stop counting for passwords or private typing with one click/command
 
 ## Screenshots
@@ -73,7 +77,7 @@ under 2.5s, at least 5s and 3 words).
 ## Privacy
 
 - No network code at all. Verify it yourself:
-  `grep -Ei 'socket|urllib|requests|curl|wget|http' src/local-wordcounter.py` → no matches
+  `grep -Ei 'socket|urllib|requests|curl|wget|http' src/local-wordcounter.py src/counter_core.py windows/counter_win.py macos/counter_mac.py ports/wordcount.py` → no matches
 - No text, key sequence, window titles, or app names are stored
 - Mouse tracking is click counts only — no position, no movement
 - The optional heatmap stores per-key press *counts* (e.g. `KEY_E: 412`), never the order or sequence, and is off by default
@@ -97,13 +101,27 @@ Check anytime: `systemctl --user status local-wordcounter`
 
 ## Requirements
 
-- Linux with `libinput` (`libinput debug-events --show-keycodes` must work)
+**Linux:**
+
+- `libinput` (`libinput debug-events --show-keycodes` must work)
 - Python 3 (standard library only, no pip packages)
 - systemd (user service) — or run the script manually
 - Your user in the `input` group (to read `/dev/input/event*` without sudo)
 - Optional, for widgets: KDE Plasma 6, GNOME Shell 45+, Cinnamon, XFCE with `xfce4-genmon-plugin`, or any bar that runs a command (Waybar, Polybar, i3blocks, Conky, MATE, LXQt)
 
 Tested on: CachyOS (KDE Plasma 6, Wayland) and Debian (XFCE, X11).
+
+**Windows:** Windows 10/11 + Python 3.10+ (python.org). See
+[windows/README.md](windows/README.md).
+
+**macOS:** macOS 12+ + Python 3.10+, plus the Input Monitoring
+permission. See [macos/README.md](macos/README.md).
+
+> The Windows/macOS ports are new: the shared counting core and
+> key-classification tables are covered by the test suite, but the
+> platform hook layers (Windows hooks / macOS event tap) still
+> need real-device testing. The Linux version remains the
+> battle-tested one.
 
 ## Installation
 
@@ -140,7 +158,7 @@ libinput debug-events --show-keycodes
 # expect lines like:  event5  KEYBOARD_KEY  +1.817s  KEY_A (30) pressed
 
 mkdir -p ~/.local/bin ~/.local/share/local-wordcounter ~/.config/systemd/user
-cp src/local-wordcounter.py src/wordcount ~/.local/bin/
+cp src/local-wordcounter.py src/counter_core.py src/wordcount ~/.local/bin/
 chmod +x ~/.local/bin/local-wordcounter.py ~/.local/bin/wordcount
 cp systemd/local-wordcounter.service ~/.config/systemd/user/
 systemctl --user daemon-reload
@@ -148,6 +166,28 @@ systemctl --user enable --now local-wordcounter.service
 
 wordcount today
 ```
+
+### Windows / macOS install
+
+```powershell
+# Windows (PowerShell, from the repo root)
+powershell -ExecutionPolicy Bypass -File windows\install.ps1
+```
+
+```bash
+# macOS (from the repo root)
+bash macos/install.sh
+```
+
+Both install the counter + the shared Python CLI
+(`ports/wordcount.py`: today/week/month/json/history-json/panel/
+pause/resume/toggle) and arrange autostart (logon scheduled task
+on Windows, LaunchAgent on macOS). Full walkthroughs, including
+the macOS Input Monitoring permission, are in
+[windows/README.md](windows/README.md) and
+[macos/README.md](macos/README.md). Optional tray/menu-bar
+companions (`windows/tray.py`, `macos/menubar.py`) are not
+installed by default.
 
 ### Widget setup
 
@@ -321,10 +361,12 @@ make bench-quick # small benchmark smoke test (also run in CI)
 make install     # same as ./install.sh
 ```
 
-The suite (39 Python tests + shell tests) feeds sample `libinput`
+The suite (75 Python tests + shell tests) feeds sample `libinput`
 lines into the counter's `--selftest` mode, runs the live counter
 end-to-end against a fake `libinput` shim (config, pause,
-permissions, corrupted files, SIGTERM), checks `wordcount` output
+permissions, corrupted files, SIGTERM), unit-tests the shared
+counting core (`src/counter_core.py`) and the Windows/macOS
+key-classification tables directly, checks `wordcount` output
 against a temporary `$HOME`, and statically verifies packaging
 metadata, the systemd caps, docs/CLI consistency, and the
 no-network-code rule — so everything runs anywhere, including CI.
