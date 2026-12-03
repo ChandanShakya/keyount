@@ -39,6 +39,13 @@ PlasmoidItem {
         var d = slice[i]
         return d ? d.date + " — " + d.words + " words" : ""
     }
+    function peakLabel() {
+        if (!chartData.length || chartMax <= 1) return ""
+        var i = chartData.indexOf(chartMax)
+        if (chartView === 0) return "peak " + chartMax + " at " + String(i).padStart(2, "0") + ":00"
+        var slice = history.slice(chartView === 1 ? -3 : chartView === 2 ? -7 : -30)
+        return slice[i] ? "peak " + chartMax + " on " + slice[i].date.slice(5) : ""
+    }
     function axisLabel(pos) {
         // pos: 0 = first, 1 = middle, 2 = last (daily views)
         var slice = history.slice(chartView === 1 ? -3 : chartView === 2 ? -7 : -30)
@@ -216,7 +223,7 @@ PlasmoidItem {
 
     fullRepresentation: Item {
         implicitWidth: Kirigami.Units.gridUnit * 16
-        implicitHeight: Kirigami.Units.gridUnit * 16
+        implicitHeight: Kirigami.Units.gridUnit * 18
 
         ColumnLayout {
             anchors.fill: parent
@@ -241,10 +248,21 @@ PlasmoidItem {
                     }
                 }
                 Item { Layout.fillWidth: true }
-                PC3.Label {
-                    text: root.day
-                    color: Kirigami.Theme.disabledTextColor
+                ColumnLayout {
+                    spacing: 0
                     Layout.alignment: Qt.AlignTop
+                    PC3.Label {
+                        text: root.day
+                        color: Kirigami.Theme.disabledTextColor
+                        Layout.alignment: Qt.AlignRight
+                    }
+                    PC3.Label {
+                        visible: root.history.length >= 2
+                        text: "Yesterday: " + root.yesterdayWords.toLocaleString(Qt.locale(), "f", 0)
+                        color: Kirigami.Theme.disabledTextColor
+                        font.pointSize: Kirigami.Theme.smallFont.pointSize
+                        Layout.alignment: Qt.AlignRight
+                    }
                 }
             }
 
@@ -253,13 +271,6 @@ PlasmoidItem {
                 text: "⏸ Paused — not counting"
                 color: Kirigami.Theme.highlightColor
                 font.bold: true
-            }
-
-            PC3.Label {
-                visible: root.history.length >= 2
-                text: "Yesterday: " + root.yesterdayWords.toLocaleString(Qt.locale(), "f", 0) + " words"
-                color: Kirigami.Theme.disabledTextColor
-                font.pointSize: Kirigami.Theme.smallFont.pointSize
             }
 
             // Stat tiles
@@ -280,7 +291,7 @@ PlasmoidItem {
             // Hourly chart card
             Rectangle {
                 Layout.fillWidth: true
-                Layout.preferredHeight: Kirigami.Units.gridUnit * 5.2
+                Layout.preferredHeight: Kirigami.Units.gridUnit * 7.2
                 radius: 6
                 color: Kirigami.Theme.alternateBackgroundColor
                 ColumnLayout {
@@ -289,10 +300,18 @@ PlasmoidItem {
                     spacing: Kirigami.Units.smallSpacing
                     RowLayout {
                         Layout.fillWidth: true
-                        PC3.Label {
-                            text: root.chartView === 0 ? "Words per hour" : "Words per day"
-                            font.bold: true
-                            font.pointSize: Kirigami.Theme.smallFont.pointSize
+                        ColumnLayout {
+                            spacing: 0
+                            PC3.Label {
+                                text: root.chartView === 0 ? "Words per hour" : "Words per day"
+                                font.bold: true
+                                font.pointSize: Kirigami.Theme.smallFont.pointSize
+                            }
+                            PC3.Label {
+                                text: root.peakLabel()
+                                color: Kirigami.Theme.disabledTextColor
+                                font.pointSize: Kirigami.Theme.smallFont.pointSize
+                            }
                         }
                         Item { Layout.fillWidth: true }
                         PC3.Button { text: "Today"; checkable: true; checked: root.chartView === 0; onClicked: root.chartView = 0 }
@@ -318,6 +337,11 @@ PlasmoidItem {
                                 HoverHandler { id: barHover }
                             }
                         }
+                    }
+                    Rectangle {
+                        Layout.fillWidth: true
+                        Layout.preferredHeight: 1
+                        color: Kirigami.Theme.separatorColor
                     }
                     RowLayout {
                         visible: root.chartView === 0
