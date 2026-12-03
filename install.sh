@@ -43,15 +43,27 @@ if id -nG | grep -qw input; then
 elif id -nG "$USER" | grep -qw input; then
   echo "WARNING: you are in the 'input' group, but this login session"
   echo "  doesn't have it yet (added after login?)."
+  # No-restart fallback: run the service via `sg input`, which applies
+  # the group immediately without a re-login. Remove after next login
+  # with: systemctl --user revert local-wordcounter
+  # Note: some distros (e.g. CachyOS util-linux) ship `newgrp` but not
+  # the `sg` symlink. Same binary, behaviour picked by argv[0] — so a
+  # symlink named `sg` in ~/.local/bin works as sg.
+  SG_BIN=""
   if command -v sg >/dev/null 2>&1; then
-    # No-restart fallback: run the service via `sg input`, which applies
-    # the group immediately without a re-login. Remove after next login
-    # with: systemctl --user revert local-wordcounter
+    SG_BIN="$(command -v sg)"
+  elif [ -x /usr/bin/newgrp ]; then
+    mkdir -p "$BIN_DIR"
+    ln -sf /usr/bin/newgrp "$BIN_DIR/sg"
+    SG_BIN="$BIN_DIR/sg"
+    echo "  (no sg binary; using newgrp via symlink $SG_BIN)"
+  fi
+  if [ -n "$SG_BIN" ]; then
     mkdir -p "$DROPIN_DIR"
     cat > "$DROPIN_FILE" <<EOF
 [Service]
 ExecStart=
-ExecStart=/usr/bin/sg input -c "/usr/bin/python3 $BIN_DIR/local-wordcounter.py"
+ExecStart=$SG_BIN input -c "/usr/bin/python3 $BIN_DIR/local-wordcounter.py"
 EOF
     echo "  Wrote sg drop-in so counting works NOW without re-login:"
     echo "    $DROPIN_FILE"

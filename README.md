@@ -285,7 +285,10 @@ kpackagetool6 -t Plasma/Applet -r org.chandan.localwordcounter  # KDE only
     won't have it until you log out/in. The installer detects this
     and writes an `sg input` systemd drop-in so counting works
     immediately without re-login; remove it after your next login
-    with `systemctl --user revert local-wordcounter`.
+    with `systemctl --user revert local-wordcounter`. (On distros
+    whose util-linux ships `newgrp` but no `sg` symlink, e.g.
+    CachyOS, the installer symlinks `~/.local/bin/sg` to `newgrp` —
+    same binary, behaviour picked by name.)
 - **Service fails** — `journalctl --user -u local-wordcounter -n 50`
 - **Widget shows 0 but terminal shows data** — widgets poll every
   30s; also check the widget command uses the full
