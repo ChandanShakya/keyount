@@ -1,0 +1,68 @@
+---
+title: Keyount
+description: Count your words. Keep your words. A local-only daily word and key counter for Linux, Windows and macOS.
+template: splash
+hero:
+  tagline: Count your words. Keep your words. Keyount counts how many words and keys you type each day — locally, privately, with no account and nothing sent to the web.
+  actions:
+    - text: Install Keyount
+      link: /getting-started/install/
+      icon: right-arrow
+    - text: GitHub repository
+      link: https://github.com/ChandanShakya/local-wordcounter
+      icon: external
+      variant: minimal
+---
+
+import { Card, CardGrid, Code } from '@astrojs/starlight/components';
+
+## One command, any platform
+
+**Linux** — every desktop, auto-detected:
+
+<Code code="curl -fsSL https://raw.githubusercontent.com/ChandanShakya/local-wordcounter/main/install.sh | bash" lang="bash" />
+
+**Windows** — in PowerShell:
+
+<Code code="irm https://raw.githubusercontent.com/ChandanShakya/local-wordcounter/main/windows/install.ps1 | iex" lang="powershell" />
+
+**macOS:**
+
+<Code code="curl -fsSL https://raw.githubusercontent.com/ChandanShakya/local-wordcounter/main/macos/install.sh | bash" lang="bash" />
+
+Then type as usual and check your day:
+
+```text
+$ wordcount today
+2026-11-27  words=2104  keys=12345  chars=9800  backspaces=300  clicks=812  active=94m  wpm=22  best_burst_wpm=48  goal=3000 (70%)
+```
+
+## Why Keyount
+
+<CardGrid>
+	<Card title="Local-only, no network" icon="approve-check">
+		No account, no telemetry, no sync. The counter contains no network code at all — only daily totals are saved, never your text or key sequence.
+	</Card>
+	<Card title="Every desktop" icon="laptop">
+		Linux (KDE, XFCE, GNOME, Cinnamon, Waybar, Polybar, i3blocks, Conky, MATE, LXQt), Windows and macOS — one shared counting core, one data format.
+	</Card>
+	<Card title="Ultra-light" icon="rocket">
+		Event-driven: 0% CPU idle, ~13 MB RAM, hard-capped at 32 MB / 5% CPU on Linux. Widgets poll with one tiny bash command every 30s (~0.05% duty cycle).
+	</Card>
+	<Card title="Widgets everywhere" icon="puzzle">
+		Native KDE plasmoid with stat tiles and a selectable-range chart, GNOME extension, Cinnamon applet, XFCE genmon, bar snippets, optional Windows tray and macOS menu bar.
+	</Card>
+	<Card title="Goals, charts, history" icon="chart-bar">
+		Daily word goal, words-per-hour and 3/7/30-day charts, streaks, best day, CSV/JSON export and a static local HTML report. No server, ever.
+	</Card>
+	<Card title="Free and open" icon="open-book">
+		MIT licensed, standard-library only, short enough to audit in one sitting. Pause anytime for passwords.
+	</Card>
+</CardGrid>
+
+## Get started
+
+- [Install](/getting-started/install/) — one command per platform, per-desktop notes, uninstall.
+- [First run](/getting-started/first-run/) — verify it's counting, pause/resume, where your data lives.
+- [Privacy](/guides/privacy/) — exactly what is stored, and what never is.
+- [Releases](https://github.com/ChandanShakya/local-wordcounter/releases) — version history and downloads.
