@@ -42,11 +42,15 @@ $OldTaskName = "LocalWordCounter"
 $OldInstallDir = Join-Path $env:LOCALAPPDATA "local-wordcounter"
 $OldDataDir = Join-Path $env:USERPROFILE ".local\share\local-wordcounter"
 $NewDataDir = Join-Path $env:USERPROFILE ".local\share\keyount"
-$oldTask = schtasks /Query /TN $OldTaskName 2>$null
-if ($LASTEXITCODE -eq 0) {
+# NB: don't probe with `schtasks /Query ... 2>$null` — under
+# $ErrorActionPreference=Stop, PowerShell 7 turns schtasks' stderr
+# ("task not found") into a terminating NativeCommandError.
+# Get-ScheduledTask probes cleanly instead.
+$oldTask = Get-ScheduledTask -TaskName $OldTaskName -ErrorAction SilentlyContinue
+if ($oldTask) {
     Write-Host "Migrating: removing old scheduled task '$OldTaskName'..."
-    schtasks /End /TN $OldTaskName 2>$null | Out-Null
-    schtasks /Delete /TN $OldTaskName /F 2>$null | Out-Null
+    Stop-ScheduledTask -TaskName $OldTaskName -ErrorAction SilentlyContinue
+    Unregister-ScheduledTask -TaskName $OldTaskName -Confirm:$false -ErrorAction SilentlyContinue
 }
 if ((Test-Path $OldDataDir) -and
     ((-not (Test-Path $NewDataDir)) -or

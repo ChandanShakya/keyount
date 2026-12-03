@@ -24,8 +24,10 @@ $OldDataDir = Join-Path $env:USERPROFILE ".local\share\local-wordcounter"
 $TaskNames = @("Keyount", "Keyount Tray", "LocalWordCounter")
 
 foreach ($tn in $TaskNames) {
-    schtasks /End /TN $tn 2>$null | Out-Null
-    schtasks /Delete /TN $tn /F 2>$null | Out-Null
+    # Cmdlets, not schtasks: PowerShell 7 turns schtasks' stderr
+    # ("task not found") into errors when a task is absent.
+    Stop-ScheduledTask -TaskName $tn -ErrorAction SilentlyContinue
+    Unregister-ScheduledTask -TaskName $tn -Confirm:$false -ErrorAction SilentlyContinue
 }
 
 # Stop standalone-binary processes started outside the tasks, if any.
