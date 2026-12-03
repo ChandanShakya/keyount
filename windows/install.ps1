@@ -26,6 +26,10 @@
        to override the .py fallback download base URL.
 #>
 $ErrorActionPreference = "Stop"
+# Without this, Windows PowerShell 5.1's Invoke-WebRequest progress
+# bar makes downloads crawl and can leave the console waiting for
+# an Enter keypress before the next step prints.
+$ProgressPreference = "SilentlyContinue"
 
 $InstallDir = Join-Path $env:LOCALAPPDATA "keyount"
 $TaskName = "Keyount"
@@ -71,7 +75,17 @@ $ReleaseBase = if ($env:KEYOUNT_RELEASE_BASE) { $env:KEYOUNT_RELEASE_BASE } else
 $ZipUrl = "$ReleaseBase/keyount-windows-x64.zip"
 $ZipPath = Join-Path $env:TEMP "keyount-windows-x64.zip"
 $BinaryOk = $false
+$CounterExe = Join-Path $InstallDir "keyount.exe"
+$TrayExe = Join-Path $InstallDir "keyount-tray.exe"
+$CliExe = Join-Path $InstallDir "wordcount.exe"
+if ((Test-Path $CounterExe) -and (Test-Path $TrayExe) -and (Test-Path $CliExe)) {
+    # Re-run with binaries already in place: skip the download.
+    # (Delete the .exe files first to force a fresh download.)
+    Write-Host "Binaries already installed; skipping download."
+    $BinaryOk = $true
+}
 try {
+    if ($BinaryOk) { throw "skip-download" }
     Write-Host "Downloading standalone binaries from: $ZipUrl"
     Invoke-WebRequest -Uri $ZipUrl -OutFile $ZipPath -UseBasicParsing
     Expand-Archive -Path $ZipPath -DestinationPath $InstallDir -Force
@@ -84,7 +98,9 @@ try {
         Write-Host "Downloaded archive is missing expected binaries; falling back to Python install."
     }
 } catch {
-    Write-Host "Binary download failed ($($_.Exception.Message)); falling back to Python install."
+    if ($_.Exception.Message -ne "skip-download") {
+        Write-Host "Binary download failed ($($_.Exception.Message)); falling back to Python install."
+    }
 } finally {
     Remove-Item -Force $ZipPath -ErrorAction SilentlyContinue
 }
