@@ -89,6 +89,12 @@ $InstallDir = Join-Path $env:LOCALAPPDATA "keyount"
 $TaskName = "Keyount"
 $TrayTaskName = "Keyount Tray"
 
+# Identify the current user by SID: bare $env:USERNAME fails on
+# Microsoft-account / renamed-account machines (Register-ScheduledTask
+# "parameter is incorrect" on UserId). The SID always resolves.
+$CurrentSid = [System.Security.Principal.WindowsIdentity]::GetCurrent().User.Value
+$Principal = New-ScheduledTaskPrincipal -UserId $CurrentSid -LogonType Interactive -RunLevel Limited
+
 Write-Host "== Keyount installer (Windows) =="
 
 # 0. Migration from the pre-rebrand install (local-wordcounter):
@@ -174,10 +180,10 @@ if ($BinaryOk) {
     # Logon scheduled tasks (run as you, no admin needed).
     # Cmdlets, not schtasks: schtasks mis-parses task names with
     # spaces and its stderr breaks under ErrorActionPreference=Stop.
-    $trigger = New-ScheduledTaskTrigger -AtLogOn -User $env:USERNAME
+    $trigger = New-ScheduledTaskTrigger -AtLogOn -User $CurrentSid
     $settings = New-ScheduledTaskSettingsSet -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries -ExecutionTimeLimit (New-TimeSpan -Seconds 0)
-    Register-ScheduledTask -TaskName $TaskName -Action (New-ScheduledTaskAction -Execute $CounterExe) -Trigger $trigger -Settings $settings -Force | Out-Null
-    Register-ScheduledTask -TaskName $TrayTaskName -Action (New-ScheduledTaskAction -Execute $TrayExe) -Trigger $trigger -Settings $settings -Force | Out-Null
+    Register-ScheduledTask -TaskName $TaskName -Action (New-ScheduledTaskAction -Execute $CounterExe) -Trigger $trigger -Settings $settings -Principal $Principal -Force | Out-Null
+    Register-ScheduledTask -TaskName $TrayTaskName -Action (New-ScheduledTaskAction -Execute $TrayExe) -Trigger $trigger -Settings $settings -Principal $Principal -Force | Out-Null
     Write-Host "Scheduled tasks '$TaskName' + '$TrayTaskName' created (run at logon)."
 
     Start-ScheduledTask -TaskName $TaskName
@@ -255,9 +261,9 @@ Write-Host "Installed to $InstallDir"
 
 # 3. Logon scheduled task (runs as you, no admin needed)
 $CounterScript = Join-Path $InstallDir "counter_win.py"
-$trigger = New-ScheduledTaskTrigger -AtLogOn -User $env:USERNAME
+$trigger = New-ScheduledTaskTrigger -AtLogOn -User $CurrentSid
 $settings = New-ScheduledTaskSettingsSet -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries -ExecutionTimeLimit (New-TimeSpan -Seconds 0)
-Register-ScheduledTask -TaskName $TaskName -Action (New-ScheduledTaskAction -Execute $pythonwPath -Argument "`"$CounterScript`"") -Trigger $trigger -Settings $settings -Force | Out-Null
+Register-ScheduledTask -TaskName $TaskName -Action (New-ScheduledTaskAction -Execute $pythonwPath -Argument "`"$CounterScript`"") -Trigger $trigger -Settings $settings -Principal $Principal -Force | Out-Null
 Write-Host "Scheduled task '$TaskName' created (runs at logon)."
 
 # Tray task too, but only if its pip deps are importable — in
@@ -272,7 +278,7 @@ if (Test-Path $TrayScript) {
     } catch { $TrayReady = $false }
 }
 if ($TrayReady) {
-    Register-ScheduledTask -TaskName $TrayTaskName -Action (New-ScheduledTaskAction -Execute $pythonwPath -Argument "`"$TrayScript`"") -Trigger $trigger -Settings $settings -Force | Out-Null
+    Register-ScheduledTask -TaskName $TrayTaskName -Action (New-ScheduledTaskAction -Execute $pythonwPath -Argument "`"$TrayScript`"") -Trigger $trigger -Settings $settings -Principal $Principal -Force | Out-Null
     Start-ScheduledTask -TaskName $TrayTaskName
     Write-Host "Scheduled task '$TrayTaskName' created and started."
 } else {
