@@ -27,8 +27,9 @@ jobs:
 
       - name: Privacy check (no network code in the counter)
         run: |
-          if grep -Ei 'socket|urllib|requests|curl|wget|https?://' src/local-wordcounter.py src/wordcount; then
+          if grep -Ei 'socket|urllib|requests|curl|wget|https?://' src/keyount.py src/wordcount; then
             echo "Network code found in counter — see CONTRIBUTING.md hard rules"
             exit 1
           fi
           echo "No network code found"
+
