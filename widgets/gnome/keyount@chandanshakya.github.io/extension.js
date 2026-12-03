@@ -56,6 +56,15 @@ class Indicator extends PanelMenu.Button {
         refreshItem.connect('activate', () => this._refresh());
         this.menu.addMenuItem(refreshItem);
 
+        const reportItem = new PopupMenu.PopupMenuItem('Open report');
+        reportItem.connect('activate', () => {
+            runAsync([WORDCOUNT, 'report'], () => {
+                Gio.AppInfo.launch_default_for_uri(
+                    'file://' + GLib.get_home_dir() + '/.local/share/keyount/report.html', null);
+            });
+        });
+        this.menu.addMenuItem(reportItem);
+
         this._refresh();
         this._timer = GLib.timeout_add_seconds(GLib.PRIORITY_DEFAULT, 30, () => {
             this._refresh();

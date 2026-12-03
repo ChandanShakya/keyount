@@ -86,6 +86,7 @@ PlasmoidItem {
     readonly property string pauseCmd: "$HOME/.local/bin/wordcount pause"
     readonly property string resumeCmd: "$HOME/.local/bin/wordcount resume"
     readonly property string pauseCheckCmd: "test -f $HOME/.local/share/keyount/PAUSED && echo paused || echo running"
+    readonly property string reportCmd: "$HOME/.local/bin/wordcount report && xdg-open $HOME/.local/share/keyount/report.html"
 
     function applyJson(data) {
         try {
@@ -407,6 +408,11 @@ PlasmoidItem {
                         manual.exec(root.jsonCmd)
                         hist.exec(root.historyCmd)
                     }
+                }
+                PC3.Button {
+                    text: "Report"
+                    icon.name: "document-open"
+                    onClicked: runner.exec(root.reportCmd)
                 }
             }
         }

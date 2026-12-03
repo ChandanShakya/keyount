@@ -41,6 +41,13 @@ class KeyountApplet extends Applet.TextApplet {
         refreshItem.connect("activate", () => this.refresh());
         this.menu.addMenuItem(refreshItem);
 
+        const reportItem = new PopupMenu.PopupMenuItem("Open report");
+        reportItem.connect("activate", () => {
+            Util.spawnCommandLine(WORDCOUNT + " report && xdg-open " +
+                GLib.get_home_dir() + "/.local/share/keyount/report.html");
+        });
+        this.menu.addMenuItem(reportItem);
+
         this.refresh();
         this.timer = Mainloop.timeout_add_seconds(30, () => {
             this.refresh();

@@ -15,6 +15,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Report page has a Refresh button and auto-reloads every 30s;
   the tray/menu-bar app regenerates report.html on the same cycle,
   so an open report window stays current without reopening.
+- Linux widgets get a Report action too: KDE popup button, GNOME
+  and Cinnamon menu items (generate + open report.html).
 
 ## [2.4.1] - 2026-12-03
 
