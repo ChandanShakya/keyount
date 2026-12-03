@@ -121,8 +121,34 @@ def main():
             pass
         report = DATA_DIR / "report.html"
         if report.exists():
-            import os
-            os.startfile(str(report))  # noqa: S606 - local file, user clicked
+            open_in_app_window(report)
+
+    def open_in_app_window(report):
+        """Open the report in its own app-style window (Edge/Chrome
+        --app mode: no tabs, no address bar). Falls back to the
+        default browser."""
+        import os
+        import shutil
+        url = report.as_uri()
+        for exe in ("msedge", "chrome"):
+            path = shutil.which(exe)
+            if not path:
+                for cand in (
+                    rf"C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe",
+                    rf"C:\Program Files\Microsoft\Edge\Application\msedge.exe",
+                    rf"C:\Program Files\Google\Chrome\Application\chrome.exe",
+                    rf"C:\Program Files (x86)\Google\Chrome\Application\chrome.exe",
+                ):
+                    if os.path.exists(cand):
+                        path = cand
+                        break
+            if path:
+                subprocess.Popen(
+                    [path, f"--app={url}", "--window-size=1100,820"],
+                    stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+                    creationflags=NO_WINDOW)
+                return
+        os.startfile(str(report))  # noqa: S606 - local file, user clicked
 
     def refresh_now(icon, item):
         icon.title = f"Keyount — {today_words():,} words today"
@@ -154,17 +180,35 @@ def main():
             pystray.Menu.SEPARATOR,
             pystray.MenuItem("Resume" if paused else "Pause", toggle),
             pystray.MenuItem("Refresh", refresh_now),
-            pystray.MenuItem("Open report", open_report),
+            # default=True: left-click on the tray icon opens the
+            # report directly instead of doing nothing.
+            pystray.MenuItem("Open report", open_report, default=True),
             pystray.MenuItem("Quit", quit_app),
         )
 
     icon = pystray.Icon("keyount", make_icon(),
                         "Keyount", menu=menu())
 
+    def regenerate_report():
+        # Keep report.html fresh so an open report window (which
+        # auto-reloads every 30s) shows current data without the
+        # user reopening it.
+        if WORDCOUNT_EXE.exists():
+            cmd = [str(WORDCOUNT_EXE), "report"]
+        else:
+            cmd = [sys.executable, str(WORDCOUNT_PY), "report"]
+        try:
+            subprocess.run(cmd, stdout=subprocess.DEVNULL,
+                           stderr=subprocess.DEVNULL,
+                           creationflags=NO_WINDOW, timeout=30)
+        except Exception:
+            pass
+
     def refresh_loop():
         while True:
             icon.title = f"Keyount — {today_words():,} words today"
             icon.menu = menu()
+            regenerate_report()
             time.sleep(30)
 
     threading.Thread(target=refresh_loop, daemon=True).start()

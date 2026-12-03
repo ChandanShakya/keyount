@@ -273,6 +273,7 @@ th{color:var(--muted);font-weight:600}
 <button data-range="all">All</button>
 <button data-range="custom">Custom</button>
 <span class="custom" id="customBox"><input type="date" id="fromDate"> → <input type="date" id="toDate"> <button id="applyCustom">Apply</button></span>
+<button id="refreshBtn" title="Reload this report file (regenerate from the tray icon or desktop shortcut for fresh data)">⟳ Refresh</button>
 </div>
 <div class="cards" id="cards"></div>
 <div id="goalBox"></div>
@@ -407,6 +408,11 @@ function applyRange(name, btn){
 buttons.forEach(function(b){
   b.addEventListener("click", function(){ applyRange(b.dataset.range, b); });
 });
+document.getElementById("refreshBtn").addEventListener("click", function(){ location.reload(); });
+// Auto-refresh: the tray/menu-bar app regenerates this file every
+// 30s, so reloading keeps an open report window current without
+// reopening it. Paused while the custom-range box is open.
+setInterval(function(){ if(!document.getElementById("customBox").classList.contains("show")) location.reload(); }, 30000);
 document.getElementById("applyCustom").addEventListener("click", function(){
   let from = document.getElementById("fromDate").value || today;
   let to = document.getElementById("toDate").value || today;

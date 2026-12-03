@@ -67,6 +67,16 @@ class WordCounterApp(rumps.App):
         rumps.Timer(self.refresh, 30).start()
 
     def refresh(self, _sender):
+        # Keep report.html fresh for the auto-reloading report window.
+        if WORDCOUNT_BIN.exists():
+            cmd = [str(WORDCOUNT_BIN), "report"]
+        else:
+            cmd = [sys.executable, str(WORDCOUNT_PY), "report"]
+        try:
+            subprocess.run(cmd, stdout=subprocess.DEVNULL,
+                           stderr=subprocess.DEVNULL, timeout=30)
+        except Exception:
+            pass
         d = today_data()
         words = int(d.get("words", 0))
         paused = PAUSE_FILE.exists()
